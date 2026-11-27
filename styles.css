@@ -220,3 +220,28 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 @media (max-width: 420px) {
   .youtube-controls { grid-template-columns: 1fr; }
 }
+
+.commute {
+  background: #73b9ae;
+  --mascot-ready: url("./assets/commute-ready.webp");
+  --mascot-running: url("./assets/commute-running.webp");
+  --mascot-done: url("./assets/commute-done.webp");
+  --mascot-cycle: 2.4s;
+}
+.commute .orbit {
+  border-color: #fff4c8ad;
+  background: #ffe18e80;
+  box-shadow: 0 0 0 20px #fff3af4a, 0 0 0 21px #fffbe47a, 0 0 0 43px #c4f1df6b;
+}
+.work {
+  background: #b390d5;
+  --mascot-ready: url("./assets/work-ready.webp");
+  --mascot-running: url("./assets/work-running.webp");
+  --mascot-done: url("./assets/work-done.webp");
+  --mascot-cycle: 2.4s;
+}
+.work .orbit {
+  border-color: #fff0d38a;
+  background: #f9c5bb65;
+  box-shadow: 0 0 0 20px #ffe5ca65, 0 0 0 21px #fff3de55, 0 0 0 43px #f6b5d04a;
+}

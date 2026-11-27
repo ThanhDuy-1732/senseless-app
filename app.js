@@ -11,6 +11,18 @@ const seconds = byId('seconds');
 
 const activity = stage.dataset.activity;
 const activityMessages = {
+  commute: {
+    ready: ['Lên Vision thôi!', 'Bò sẵn sàng đi làm', 'Bắt đầu đi làm'],
+    running: ['Bò đang bon bon!', 'Đang trên đường đi làm', 'Tạm dừng'],
+    paused: ['Tấp vào lề nghỉ chút.', 'Đã tạm dừng', 'Đi tiếp'],
+    done: ['Tới công ty rồi!', 'Đã đến nơi', 'Đi lại'],
+  },
+  work: {
+    ready: ['Deadline tới đâu rồi?', 'Bò sẵn sàng làm việc', 'Bắt đầu làm việc'],
+    running: ['Cạch cạch, đang xử lý!', 'Bò đang làm việc', 'Tạm dừng'],
+    paused: ['Nghỉ tay, nhấp cà phê.', 'Đã tạm dừng', 'Làm tiếp'],
+    done: ['Xong việc, đóng máy!', 'Đã hết phiên làm việc', 'Làm lại'],
+  },
   brushing: {
     ready: ['Chải cùng mình nha!', 'Răng Bé sẵn sàng', 'Bắt đầu chải'],
     running: ['Xoẹt xoẹt xoẹt!', 'Răng Bé đang chải', 'Tạm dừng'],
