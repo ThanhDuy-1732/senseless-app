@@ -11,6 +11,24 @@ const seconds = byId('seconds');
 
 const activity = stage.dataset.activity;
 const activityMessages = {
+  eat: {
+    ready: ['Mời bạn một miếng!', 'Mèo sẵn sàng ăn', 'Bắt đầu ăn'],
+    running: ['Rộp rộp, ngon quá!', 'Mèo đang ăn', 'Tạm dừng'],
+    paused: ['Đặt bánh xuống đã.', 'Đã tạm dừng', 'Ăn tiếp'],
+    done: ['No căng bụng!', 'Đã hết giờ ăn', 'Ăn lại'],
+  },
+  drink: {
+    ready: ['Cạn ly nào!', 'Mèo sẵn sàng uống', 'Bắt đầu uống'],
+    running: ['Ực ực, mát ghê!', 'Mèo đang uống nước', 'Tạm dừng'],
+    paused: ['Để ly xuống xíu.', 'Đã tạm dừng', 'Uống tiếp'],
+    done: ['Mát cả người!', 'Đã hết giờ uống', 'Uống lại'],
+  },
+  sleep: {
+    ready: ['Cho Mèo ngủ xíu nha.', 'Mèo sẵn sàng ngủ', 'Bắt đầu ngủ'],
+    running: ['Khò khò…', 'Mèo đang ngủ', 'Tạm dừng'],
+    paused: ['Đang tạm dừng giấc ngủ.', 'Đã tạm dừng', 'Ngủ tiếp'],
+    done: ['Dậy thôi, Mèo ơi!', 'Đã đến giờ thức dậy', 'Ngủ lại'],
+  },
   commute: {
     ready: ['Lên Vision thôi!', 'Bò sẵn sàng đi làm', 'Bắt đầu đi làm'],
     running: ['Bò đang bon bon!', 'Đang trên đường đi làm', 'Tạm dừng'],

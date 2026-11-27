@@ -245,3 +245,40 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   background: #f9c5bb65;
   box-shadow: 0 0 0 20px #ffe5ca65, 0 0 0 21px #fff3de55, 0 0 0 43px #f6b5d04a;
 }
+
+.eat {
+  background: #df9a69;
+  --mascot-ready: url("./assets/eat-ready.webp");
+  --mascot-running: url("./assets/eat-running.webp");
+  --mascot-done: url("./assets/eat-done.webp");
+  --mascot-cycle: 3.2s;
+}
+.eat .orbit {
+  border-color: #fff5c1bc;
+  background: #ffe3aab0;
+  box-shadow: 0 0 0 20px #ffe1ac5e, 0 0 0 21px #fff5d36b, 0 0 0 43px #ffc19270;
+}
+.drink {
+  background: #68b8ce;
+  --mascot-ready: url("./assets/drink-ready.webp");
+  --mascot-running: url("./assets/drink-running.webp");
+  --mascot-done: url("./assets/drink-done.webp");
+  --mascot-cycle: 3.2s;
+}
+.drink .orbit {
+  border-color: #f0fceeb5;
+  background: #caf5e384;
+  box-shadow: 0 0 0 20px #d1f8ee59, 0 0 0 21px #dff9ff79, 0 0 0 43px #b5e8f860;
+}
+.sleep {
+  background: #64549d;
+  --mascot-ready: url("./assets/sleep-ready.webp");
+  --mascot-running: url("./assets/sleep-running.webp");
+  --mascot-done: url("./assets/sleep-done.webp");
+  --mascot-cycle: 3.6s;
+}
+.sleep .orbit {
+  border-color: #dac6ff97;
+  background: #a38ae789;
+  box-shadow: 0 0 0 20px #b7a3ee4c, 0 0 0 21px #f4dbff67, 0 0 0 43px #ac92e34b;
+}

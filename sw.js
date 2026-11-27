@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '11';
+const cacheName = cachePrefix + '12';
 const pages = [
   './',
   './index.html',
@@ -8,6 +8,9 @@ const pages = [
   './youtube.html',
   './commute.html',
   './work.html',
+  './eat.html',
+  './drink.html',
+  './sleep.html',
 ];
 const appShell = [
   ...pages,
@@ -20,6 +23,8 @@ const appShell = [
   './youtube.js',
   './youtube-scene.mjs',
   './cow-scenes.mjs',
+  './cat-scenes.mjs',
+  './scene-parts.mjs',
   './manifest.webmanifest',
   './assets/lexend-latin.woff2',
   './assets/lexend-vi.woff2',
@@ -40,6 +45,15 @@ const appShell = [
   './assets/work-ready.webp',
   './assets/work-running.webp',
   './assets/work-done.webp',
+  './assets/eat-ready.webp',
+  './assets/eat-running.webp',
+  './assets/eat-done.webp',
+  './assets/drink-ready.webp',
+  './assets/drink-running.webp',
+  './assets/drink-done.webp',
+  './assets/sleep-ready.webp',
+  './assets/sleep-running.webp',
+  './assets/sleep-done.webp',
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
