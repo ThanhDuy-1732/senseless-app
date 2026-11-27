@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Dán liên kết YouTube và xem video ngay trong Senseless.">
+  <title>Xem YouTube · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./youtube.js" defer></script>
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createYouTubeScene } from './youtube-scene.mjs';
+    mountMascot(createYouTubeScene);
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html" aria-current="page">Xem YouTube</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Xem YouTube<span>.</span></h1>
+    </section>
+    <div class="youtube-workspace">
+      <form class="youtube-form" id="youtube-form">
+        <label for="video-url">Liên kết video YouTube</label>
+        <div class="youtube-controls">
+          <input id="video-url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" required>
+          <button class="button start" type="submit"><span class="play-icon" aria-hidden="true"></span> Phát video</button>
+        </div>
+      </form>
+      <div class="stage youtube-stage" id="stage" data-state="ready" aria-hidden="true">
+        <div class="scene">
+          <div class="orbit"></div>
+          <span class="sparkle sparkle-one"></span>
+          <span class="sparkle sparkle-two"></span>
+          <span class="sparkle sparkle-three"></span>
+          <div class="scene-fallback"></div>
+          <canvas class="mascot-canvas"></canvas>
+        </div>
+      </div>
+      <iframe class="youtube-player" id="youtube-player" title="Trình phát video YouTube"
+        referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
+        allowfullscreen hidden></iframe>
+      <p class="youtube-status" id="youtube-status" role="status" hidden></p>
+      <a class="youtube-external" id="youtube-external" target="_blank" rel="noopener" hidden>Mở trên YouTube ↗</a>
+    </div>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+  </footer>
+</body>
+</html>

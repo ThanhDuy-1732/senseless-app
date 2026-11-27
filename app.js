@@ -9,19 +9,29 @@ const durationDialog = byId('duration-dialog');
 const minutes = byId('minutes');
 const seconds = byId('seconds');
 
-const isLaundry = stage.classList.contains('laundry');
-const messages = isLaundry ? {
-  ready: ['Cho đồ vào lồng nào!', 'Máy Giặt Bé sẵn sàng', 'Bắt đầu giặt'],
-  running: ['Ù ù, quay đều!', 'Máy Giặt Bé đang quay', 'Tạm dừng'],
-  paused: ['Nghỉ một nhịp nha.', 'Đã tạm dừng', 'Giặt tiếp'],
-  done: ['Đến giờ lấy đồ rồi!', 'Đã giặt xong', 'Giặt lại'],
-} : {
-  ready: ['Chải cùng mình nha!', 'Răng Bé sẵn sàng', 'Bắt đầu chải'],
-  running: ['Xoẹt xoẹt xoẹt!', 'Răng Bé đang chải', 'Tạm dừng'],
-  paused: ['Nghỉ lấy hơi xíu.', 'Đã tạm dừng', 'Chải tiếp'],
-  done: ['Sạch bóng luôn!', 'Đã chải xong', 'Chải lại'],
+const activity = stage.dataset.activity;
+const activityMessages = {
+  brushing: {
+    ready: ['Chải cùng mình nha!', 'Răng Bé sẵn sàng', 'Bắt đầu chải'],
+    running: ['Xoẹt xoẹt xoẹt!', 'Răng Bé đang chải', 'Tạm dừng'],
+    paused: ['Nghỉ lấy hơi xíu.', 'Đã tạm dừng', 'Chải tiếp'],
+    done: ['Sạch bóng luôn!', 'Đã chải xong', 'Chải lại'],
+  },
+  laundry: {
+    ready: ['Cho đồ vào lồng nào!', 'Máy Giặt Bé sẵn sàng', 'Bắt đầu giặt'],
+    running: ['Ù ù, quay đều!', 'Máy Giặt Bé đang quay', 'Tạm dừng'],
+    paused: ['Nghỉ một nhịp nha.', 'Đã tạm dừng', 'Giặt tiếp'],
+    done: ['Đến giờ lấy đồ rồi!', 'Đã giặt xong', 'Giặt lại'],
+  },
+  'face-mask': {
+    ready: ['Đắp mặt nạ cùng mình nha!', 'Bé Mặt Nạ sẵn sàng', 'Bắt đầu đắp'],
+    running: ['Thư giãn một chút nha.', 'Đang đắp mặt nạ', 'Tạm dừng'],
+    paused: ['Mình đợi bạn nha.', 'Đã tạm dừng', 'Tiếp tục'],
+    done: ['Đến giờ tháo mặt nạ rồi!', 'Đã hết giờ', 'Đắp lại'],
+  },
 };
-const storageKey = isLaundry ? 'senseless.laundry.seconds' : 'senseless.brushing.seconds';
+const messages = activityMessages[activity];
+const storageKey = `senseless.${activity}.seconds`;
 const maxSeconds = 99 * 60 + 59;
 const validDuration = (value) => Number.isInteger(value) && value >= 1 && value <= maxSeconds;
 
@@ -38,6 +48,27 @@ let remaining = duration;
 let deadline = 0;
 let interval;
 let state = 'ready';
+let alarmAudio;
+
+function playTimerAlarm() {
+  if (alarmAudio?.state !== 'running') return;
+
+  const now = alarmAudio.currentTime;
+  const tone = alarmAudio.createOscillator();
+  const volume = alarmAudio.createGain();
+  tone.frequency.setValueAtTime(660, now);
+  tone.frequency.setValueAtTime(880, now + 0.19);
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime(0.24, now + 0.02);
+  volume.gain.linearRampToValueAtTime(0, now + 0.15);
+  volume.gain.setValueAtTime(0, now + 0.19);
+  volume.gain.linearRampToValueAtTime(0.24, now + 0.21);
+  volume.gain.linearRampToValueAtTime(0, now + 0.46);
+  tone.connect(volume);
+  volume.connect(alarmAudio.destination);
+  tone.start(now);
+  tone.stop(now + 0.46);
+}
 
 function renderTime() {
   const wholeSeconds = Math.ceil(remaining / 1000);
@@ -79,6 +110,7 @@ function tick() {
   if (remaining === 0) {
     clearInterval(interval);
     setState('done');
+    playTimerAlarm();
     return;
   }
   renderTime();
@@ -111,6 +143,11 @@ start.addEventListener('click', () => {
     return;
   }
   if (state === 'done') remaining = duration;
+  if (window.AudioContext) {
+    // Unlock audio with the button press, before the timer ends.
+    alarmAudio ??= new AudioContext();
+    if (alarmAudio.state !== 'running') alarmAudio.resume().catch(() => {});
+  }
   deadline = Date.now() + remaining;
   setState('running');
   interval = setInterval(tick, 50);

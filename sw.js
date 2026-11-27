@@ -1,24 +1,45 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '5';
-const appShell = [
+const cacheName = cachePrefix + '10';
+const pages = [
   './',
   './index.html',
   './laundry.html',
+  './face-mask.html',
+  './youtube.html',
+];
+const appShell = [
+  ...pages,
   './styles.css',
   './app.js',
+  './mascot.mjs',
+  './tooth-scene.mjs',
+  './laundry-scene.mjs',
+  './face-mask-scene.mjs',
+  './youtube.js',
+  './youtube-scene.mjs',
   './manifest.webmanifest',
   './assets/lexend-latin.woff2',
   './assets/lexend-vi.woff2',
-  './assets/tooth.png',
-  './assets/brush.png',
-  './assets/brush-active.png',
+  './assets/three-r187.min.mjs',
+  './assets/tooth-ready.webp',
+  './assets/tooth-scrub.webp',
+  './assets/tooth-cheer.webp',
+  './assets/laundry-ready.webp',
+  './assets/laundry-spin.webp',
+  './assets/laundry-done.webp',
+  './assets/face-mask-ready.webp',
+  './assets/face-mask-running.webp',
+  './assets/face-mask-done.webp',
+  './assets/youtube-ready.webp',
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(appShell)));
+  event.waitUntil(caches.open(cacheName)
+    .then((cache) => cache.addAll(appShell))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -37,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   let key = request;
   if (request.mode === 'navigate') {
     const path = new URL(request.url).pathname;
-    const page = ['./', './index.html', './laundry.html'].find(
+    const page = pages.find(
       (url) => path === new URL(url, self.registration.scope).pathname,
     );
     if (!page) return;

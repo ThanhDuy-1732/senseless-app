@@ -11,7 +11,11 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
-  <script type="module" src="./mascot.mjs"></script>
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createToothScene } from './tooth-scene.mjs';
+    mountMascot(createToothScene);
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -27,13 +31,15 @@
     <nav class="activities" aria-label="Hoạt động">
       <a href="./" aria-current="page">Đánh răng</a>
       <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
     </nav>
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Đánh răng online<span>.</span></h1>
       <p>Răng Bé chải, bạn chải theo. Sâu răng tự ái.</p>
     </section>
     <div class="workspace">
-      <section class="stage" id="stage" data-state="ready" aria-label="Hoạt họa 3D Răng Bé đánh răng">
+      <section class="stage" id="stage" data-activity="brushing" data-state="ready" aria-label="Hoạt họa 3D Răng Bé đánh răng">
         <div class="scene" aria-hidden="true">
           <div class="orbit"></div>
           <span class="sparkle sparkle-one"></span>

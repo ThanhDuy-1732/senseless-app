@@ -1,13 +1,34 @@
-import { createToothScene } from './tooth-scene.mjs';
+import { OrthographicCamera, Scene, WebGLRenderer } from './assets/three-r187.min.mjs';
 
-const stage = document.querySelector('#stage');
-const canvas = document.querySelector('.mascot-canvas');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+export function createMascotStage(canvas, cameraX) {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const scene = new Scene();
+  const camera = new OrthographicCamera();
+  camera.position.set(cameraX, 1.3, 9);
+  camera.lookAt(0, -.08, 0);
 
-function startScene() {
+  function resize(width, height, pixelRatio) {
+    renderer.setPixelRatio(Math.min(pixelRatio, 1.75));
+    renderer.setSize(width, height, false);
+    const aspect = width / height;
+    const halfHeight = Math.max(2.12, 2.18 / aspect);
+    camera.top = halfHeight;
+    camera.bottom = -halfHeight;
+    camera.left = -halfHeight * aspect;
+    camera.right = halfHeight * aspect;
+    camera.updateProjectionMatrix();
+  }
+
+  return { scene, resize, render: () => renderer.render(scene, camera) };
+}
+
+export function mountMascot(createScene) {
+  const stage = document.querySelector('#stage');
+  const canvas = stage.querySelector('.mascot-canvas');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // Keep the rendered 3D frames visible when WebGL 2 is unavailable.
   if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
-  const scene = createToothScene(canvas);
+  const scene = createScene(canvas);
   let frame = 0;
   let started = performance.now();
   let offset = 0;
@@ -20,7 +41,7 @@ function startScene() {
     const elapsed = offset + (now - started) / 1000;
     const stillPose = state === 'done' ? 1.8 : state === 'ready' ? .2 : 0;
     scene.draw(state, reducedMotion.matches ? stillPose : state === 'paused' ? offset : elapsed);
-    stage.dataset.renderer = 'webgl';
+    if (!stage.dataset.renderer) stage.dataset.renderer = 'webgl';
     if (!reducedMotion.matches && !document.hidden &&
         (state === 'running' || (state === 'done' && elapsed < 1.8) || (state === 'ready' && elapsed < .9))) {
       frame = requestAnimationFrame(paint);
@@ -61,5 +82,3 @@ function startScene() {
   });
   resize();
 }
-
-startScene();

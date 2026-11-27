@@ -82,21 +82,24 @@ button:not(:disabled) { cursor: pointer; }
   position: absolute;
   left: 50%;
   top: 50%;
+  width: 100%;
   width: min(100%, 120cqh);
   aspect-ratio: 6 / 5;
   translate: -50% -50%;
-  background: url("./assets/tooth-ready.webp") center / 100% no-repeat;
+  background: var(--mascot-ready, url("./assets/tooth-ready.webp")) center / 100% no-repeat;
 }
 .stage:is([data-state="running"], [data-state="paused"]) .scene-fallback {
-  background-image: url("./assets/tooth-scrub.webp");
+  background-image: var(--mascot-running, url("./assets/tooth-scrub.webp"));
   background-size: 1400% 100%;
   background-position: 0 0;
-  animation: scrub-frames .82s steps(13, end) infinite;
+  animation: mascot-frames var(--mascot-cycle, .77s) steps(13, end) infinite;
 }
 .stage[data-state="paused"] .scene-fallback { animation-play-state: paused; }
-@keyframes scrub-frames { to { background-position: 100% 0; } }
-.stage[data-state="done"] .scene-fallback { animation: celebrate .36s ease-in-out 3 alternate; }
-@keyframes celebrate { to { transform: translateY(-6%) rotate(-5deg); } }
+@keyframes mascot-frames { to { background-position: 100% 0; } }
+.stage[data-state="done"] .scene-fallback {
+  background: var(--mascot-done, url("./assets/tooth-cheer.webp")) 0 0 / 1400% 100% no-repeat;
+  animation: mascot-frames 1.7s steps(13, end) both;
+}
 .bubble { position: absolute; border: 1.5px solid #fff9; border-radius: 50%; background: #d5f9ef59; }
 .bubble-one { width: 24px; height: 24px; left: 17%; top: 18%; }
 .bubble-two { width: 14px; height: 14px; right: 12%; top: 48%; }
@@ -113,56 +116,27 @@ button:not(:disabled) { cursor: pointer; }
 .caption-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--violet); }
 .stage[data-state="running"] .caption-dot, .stage[data-state="done"] .caption-dot { background: #4e8128; }
 
-.laundry { background: #6f63dd; }
-.washer {
-  position: absolute;
-  top: 49%;
-  left: 49%;
-  width: min(54%, 218px);
-  aspect-ratio: 1 / 1.12;
-  translate: -50% -50%;
-  display: grid;
-  grid-template-rows: 22% 1fr;
-  justify-items: center;
-  align-items: center;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: 8px 9px 0 #32215e;
+.laundry {
+  background: #6f63dd;
+  --mascot-ready: url("./assets/laundry-ready.webp");
+  --mascot-running: url("./assets/laundry-spin.webp");
+  --mascot-done: url("./assets/laundry-done.webp");
+  --mascot-cycle: 1.4s;
 }
-.washer-controls {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  gap: 5%;
-  width: 100%;
-  padding-inline: 9%;
-  border-bottom: 3px solid var(--ink);
-  border-radius: 12px 12px 0 0;
-  background: var(--lavender);
+
+.face-mask {
+  background: #76c6b6;
+  --mascot-ready: url("./assets/face-mask-ready.webp");
+  --mascot-running: url("./assets/face-mask-running.webp");
+  --mascot-done: url("./assets/face-mask-done.webp");
+  --mascot-cycle: 3.2s;
 }
-.washer-controls i { width: 9%; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); }
-.washer-controls i:first-child { width: 33%; aspect-ratio: 3 / 1; margin-inline-end: auto; border-radius: 5px; background: var(--ink); }
-.laundry:is([data-state="running"], [data-state="done"]) .washer-controls i:last-child { background: var(--lime); }
-.washer-door {
-  display: grid;
-  place-items: center;
-  width: 72%;
-  aspect-ratio: 1;
-  margin-bottom: 3%;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: #97e8ea;
-  box-shadow: inset 0 0 0 6px #e4fbfa, 0 3px 0 var(--ink);
+.face-mask::before { background-image: radial-gradient(circle, #205b5665 1px, transparent 1.3px); }
+.face-mask .orbit {
+  border-color: #f1fff0b0;
+  background: #b9ead294;
+  box-shadow: 0 0 0 20px #b9efcc55, 0 0 0 21px #edffe875, 0 0 0 43px #c6f3d444, 0 0 0 44px #edffe85c;
 }
-.washer-drum { position: relative; width: 78%; aspect-ratio: 1; }
-.washer-drum i { position: absolute; width: 48%; height: 29%; border: 2px solid var(--ink); border-radius: 55% 30% 45% 40%; }
-.washer-drum i:nth-child(1) { left: 15%; bottom: 25%; rotate: 23deg; background: var(--pink); }
-.washer-drum i:nth-child(2) { right: 11%; bottom: 16%; rotate: -28deg; background: var(--lime); }
-.washer-drum i:nth-child(3) { left: 26%; bottom: 10%; rotate: 10deg; background: #a38af6; }
-.laundry:is([data-state="running"], [data-state="paused"]) .washer-drum { animation: wash 1.35s linear infinite; }
-.laundry[data-state="paused"] .washer-drum { animation-play-state: paused; }
-@keyframes wash { to { rotate: 1turn; } }
 
 .timer-panel { display: flex; flex-direction: column; justify-content: center; background: var(--card); padding: 25px 27px 27px; }
 .timer-panel h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 15px; font-weight: 750; }
@@ -195,6 +169,17 @@ progress::-moz-progress-bar { background: var(--violet); border-radius: 8px; }
 .offline { display: flex; align-items: center; gap: 6px; }
 .offline > span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4e8128; }
 
+.youtube-workspace { width: min(100%, 780px); }
+.youtube-form { display: grid; gap: 9px; margin-bottom: 22px; }
+.youtube-form label { font-size: 14px; font-weight: 700; }
+.youtube-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.youtube-controls input { width: 100%; min-height: 53px; padding: 0 13px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); }
+.youtube-workspace .youtube-stage, .youtube-player { width: 100%; height: auto; min-height: 200px; aspect-ratio: 16 / 9; }
+.youtube-stage { --mascot-ready: url("./assets/youtube-ready.webp"); }
+.youtube-player { display: block; border: 2px solid var(--ink); border-radius: 23px; background: var(--ink); box-shadow: 4px 5px 0 var(--ink); }
+.youtube-status { margin: 19px 0 8px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.youtube-external { display: inline-block; color: #4e28ae; font-size: 14px; font-weight: 700; }
+
 dialog { width: min(400px, calc(100% - 36px)); padding: 23px; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 4px 5px 0 var(--ink); }
 dialog::backdrop { background: #261b3d80; }
 dialog h2 { margin: 0 0 16px; font-size: 22px; letter-spacing: -.045em; }
@@ -220,7 +205,6 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   .intro p { margin-top: 7px; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .stage { min-height: 0; height: clamp(210px, 62vw, 327px); }
-  .washer { width: min(44%, 181px); }
   .speech { top: 13px; right: 13px; font-size: 11px; padding: 7px 9px; }
   .stage-caption { bottom: 10px; left: 11px; padding: 5px 8px; font-size: 10px; }
   .timer-panel { padding: 17px 17px 19px; }
@@ -231,4 +215,8 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {
   .stage:is([data-state="running"], [data-state="paused"], [data-state="done"]) .scene-fallback,
   .stage[data-state="done"] .sparkle { animation: none; }
+  .stage[data-state="done"] .scene-fallback { background-position: 100% 0; }
+}
+@media (max-width: 420px) {
+  .youtube-controls { grid-template-columns: 1fr; }
 }

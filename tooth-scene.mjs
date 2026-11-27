@@ -1,24 +1,21 @@
 import * as THREE from './assets/three-r187.min.mjs';
+import { createMascotStage } from './mascot.mjs';
 
 export function createToothScene(canvas) {
   const vector = (x, y, z) => new THREE.Vector3(x, y, z);
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera();
-  camera.position.set(2.1, 1.3, 9);
-  camera.lookAt(0, -.08, 0);
-  scene.add(new THREE.HemisphereLight(0xfff9eb, 0xa58bd7, 1.65));
+  const { scene, resize, render } = createMascotStage(canvas, 2.1);
+  scene.add(new THREE.HemisphereLight(0xfdfaff, 0xbba5f2, 1.75));
 
   const light = (color, intensity, x, y, z) => {
     const key = new THREE.DirectionalLight(color, intensity);
     key.position.set(x, y, z);
     scene.add(key);
   };
-  light(0xfff3e3, 2.2, -3, 5, 6);
+  light(0xfff8f2, 2.1, -3, 5, 6);
   light(0xf6aeff, 1.4, 4, 3, -4);
 
   const material = (color, roughness = .46) => new THREE.MeshStandardMaterial({ color, roughness });
-  const enamel = new THREE.MeshPhysicalMaterial({ color: 0xfff6e6, roughness: .27, clearcoat: .6 });
+  const enamel = new THREE.MeshPhysicalMaterial({ color: 0xfffbff, roughness: .32, clearcoat: .6 });
   const ink = material(0x2c2145);
   const dark = new THREE.MeshBasicMaterial({ color: 0x251831 });
   const pink = material(0xf08cb7);
@@ -64,9 +61,15 @@ export function createToothScene(canvas) {
   tooth.bezierCurveTo(.85, -.98, .79, -.38, .97, -.08);
   tooth.bezierCurveTo(1.17, .25, 1.42, .7, 1.11, 1.15);
   tooth.bezierCurveTo(.83, 1.57, .33, 1.14, 0, 1.16);
-  mesh(new THREE.ExtrudeGeometry(tooth, {
-    depth: .48, bevelThickness: .29, bevelSize: .16, bevelSegments: 9, curveSegments: 14,
-  }), enamel, character, 0, .12, -.29);
+  const extrusion = new THREE.ExtrudeGeometry(tooth, {
+    depth: .48, bevelThickness: .29, bevelSize: .16, bevelSegments: 11, curveSegments: 15,
+  });
+  extrusion.deleteAttribute('uv');
+  extrusion.deleteAttribute('normal');
+  const toothGeometry = THREE.mergeVertices(extrusion);
+  toothGeometry.computeVertexNormals();
+  extrusion.dispose();
+  mesh(toothGeometry, enamel, character, 0, .12, -.29);
 
   const eyes = [];
   for (const side of [-1, 1]) {
@@ -153,18 +156,6 @@ export function createToothScene(canvas) {
   const brushHead = vector(0, 0, 0);
   const fullTurn = Math.PI * 2;
 
-  function resize(width, height, pixelRatio) {
-    renderer.setPixelRatio(Math.min(pixelRatio, 1.75));
-    renderer.setSize(width, height, false);
-    const aspect = width / height;
-    const halfHeight = Math.max(2.12, 2.18 / aspect);
-    camera.top = halfHeight;
-    camera.bottom = -halfHeight;
-    camera.left = -halfHeight * aspect;
-    camera.right = halfHeight * aspect;
-    camera.updateProjectionMatrix();
-  }
-
   function draw(state, seconds) {
     const brushing = state === 'running' || state === 'paused';
     const cheering = state === 'done';
@@ -186,7 +177,7 @@ export function createToothScene(canvas) {
       leftHand.position.set(-1.22, -.16 + .13 * groove, .16);
       leftElbow.set(-1.31, -.39, .13);
     } else {
-      brush.position.set(1.00, -.21, .18);
+      brush.position.set(1.00, -.21, .56);
       brush.rotation.set(.16, -.21, (cheering ? .65 : .45) + .10 * groove);
       leftHand.position.set(-1.54, .49 + (cheering ? .31 : .20) * scrub + (cheering ? .30 : 0), .20);
       leftElbow.set(-1.48, .09, .08);
@@ -214,7 +205,7 @@ export function createToothScene(canvas) {
       star.rotation.set(.3, seconds * 2.6 + index, angle);
       star.scale.setScalar(.56 + .54 * bounce + .20 * Math.sin(angle + phase));
     }
-    renderer.render(scene, camera);
+    render();
   }
 
   return { resize, draw };

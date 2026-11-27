@@ -11,6 +11,11 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createLaundryScene } from './laundry-scene.mjs';
+    mountMascot(createLaundryScene);
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -26,13 +31,15 @@
     <nav class="activities" aria-label="Hoạt động">
       <a href="./">Đánh răng</a>
       <a href="./laundry.html" aria-current="page">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
     </nav>
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Giặt đồ online<span>.</span></h1>
       <p>Bật máy giặt, đặt giờ rồi để Máy Giặt Bé quay cùng bạn.</p>
     </section>
     <div class="workspace">
-      <section class="stage laundry" id="stage" data-state="ready" aria-label="Hoạt họa Máy Giặt Bé">
+      <section class="stage laundry" id="stage" data-activity="laundry" data-state="ready" aria-label="Hoạt họa 3D Máy Giặt Bé">
         <div class="scene" aria-hidden="true">
           <div class="orbit"></div>
           <span class="sparkle sparkle-one"></span>
@@ -42,12 +49,8 @@
           <span class="bubble bubble-one"></span>
           <span class="bubble bubble-two"></span>
           <span class="bubble bubble-three"></span>
-          <div class="washer">
-            <div class="washer-controls"><i></i><i></i><i></i></div>
-            <div class="washer-door">
-              <div class="washer-drum"><i></i><i></i><i></i></div>
-            </div>
-          </div>
+          <div class="scene-fallback"></div>
+          <canvas class="mascot-canvas"></canvas>
         </div>
         <p class="speech" id="speech" aria-live="polite">Cho đồ vào lồng nào!</p>
         <div class="stage-caption"><span class="caption-dot" aria-hidden="true"></span><span id="stage-caption">Máy Giặt Bé sẵn sàng</span></div>
