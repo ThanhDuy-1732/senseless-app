@@ -51,9 +51,6 @@
           <span class="sparkle sparkle-two"></span>
           <span class="sparkle sparkle-three"></span>
           <span class="sparkle sparkle-four"></span>
-          <span class="bubble bubble-one"></span>
-          <span class="bubble bubble-two"></span>
-          <span class="bubble bubble-three"></span>
           <div class="scene-fallback"></div>
           <canvas class="mascot-canvas"></canvas>
         </div>
@@ -62,6 +59,10 @@
       </section>
       <section class="timer-panel" aria-labelledby="timer-title">
         <h2 id="timer-title"><span class="clock-icon" aria-hidden="true"></span> Đồng hồ uống</h2>
+        <div class="timer-modes" role="group" aria-label="Chế độ đồng hồ">
+          <button class="mode-button button" type="button" data-timer-mode="countdown" aria-pressed="true">Đếm ngược</button>
+          <button class="mode-button button" type="button" data-timer-mode="countup" aria-pressed="false">Đếm lên</button>
+        </div>
         <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">01<span>:</span>00</div>
         <progress id="progress" value="0" max="60000" aria-label="Tiến độ uống"></progress>
         <div class="duration" role="group" aria-labelledby="duration-label">

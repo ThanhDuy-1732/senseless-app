@@ -5,6 +5,8 @@ const progress = byId('progress');
 const start = byId('start');
 const reset = byId('reset');
 const presets = [...document.querySelectorAll('.preset')];
+const modeButtons = [...document.querySelectorAll('[data-timer-mode]')];
+const durationOptions = byId('duration-label').parentElement;
 const durationDialog = byId('duration-dialog');
 const minutes = byId('minutes');
 const seconds = byId('seconds');
@@ -74,8 +76,9 @@ try {
   // The timer still works when storage is blocked.
 }
 
-let remaining = duration;
-let deadline = 0;
+let countUp = false;
+let elapsed = 0;
+let startedAt = 0;
 let interval;
 let state = 'ready';
 let alarmAudio;
@@ -101,14 +104,28 @@ function playTimerAlarm() {
 }
 
 function renderTime() {
-  const wholeSeconds = Math.ceil(remaining / 1000);
-  const minuteText = String(Math.floor(wholeSeconds / 60)).padStart(2, '0');
-  const secondText = String(wholeSeconds % 60).padStart(2, '0');
-  if (timer.textContent !== minuteText + ':' + secondText) {
-    timer.replaceChildren(minuteText, timer.querySelector('span'), secondText);
+  const wholeSeconds = countUp
+    ? Math.floor(elapsed / 1000)
+    : Math.ceil((duration - elapsed) / 1000);
+  const hours = countUp ? Math.floor(wholeSeconds / 3600) : 0;
+  const totalMinutes = Math.floor(wholeSeconds / 60);
+  const parts = hours
+    ? [hours, totalMinutes % 60, wholeSeconds % 60]
+    : [totalMinutes, wholeSeconds % 60];
+  const digits = parts.map((part) => String(part).padStart(2, '0'));
+  if (timer.textContent !== digits.join(':')) {
+    timer.replaceChildren(digits[0]);
+    for (const text of digits.slice(1)) {
+      const separator = document.createElement('span');
+      separator.textContent = ':';
+      timer.append(separator, text);
+    }
+    timer.classList.toggle('timer-hours', hours > 0);
   }
-  progress.max = duration;
-  progress.value = duration - remaining;
+  if (!countUp) {
+    progress.max = duration;
+    progress.value = elapsed;
+  }
 }
 
 function setState(next) {
@@ -120,6 +137,9 @@ function setState(next) {
   byId('start-label').textContent = label;
   start.toggleAttribute('data-running', next === 'running');
   reset.disabled = next === 'ready';
+  for (const button of modeButtons) {
+    button.disabled = next === 'running' || next === 'paused';
+  }
 
   const selectedSeconds = duration / 1000;
   const matchesPreset = presets.some((button) => Number(button.dataset.seconds) === selectedSeconds);
@@ -136,8 +156,9 @@ function setState(next) {
 
 function tick() {
   if (state !== 'running') return;
-  remaining = Math.max(0, deadline - Date.now());
-  if (remaining === 0) {
+  elapsed = Math.max(elapsed, Date.now() - startedAt);
+  if (!countUp && elapsed >= duration) {
+    elapsed = duration;
     clearInterval(interval);
     setState('done');
     playTimerAlarm();
@@ -148,7 +169,7 @@ function tick() {
 
 function resetTimer() {
   clearInterval(interval);
-  remaining = duration;
+  elapsed = 0;
   setState('ready');
 }
 
@@ -172,13 +193,13 @@ start.addEventListener('click', () => {
     }
     return;
   }
-  if (state === 'done') remaining = duration;
-  if (window.AudioContext) {
+  if (state === 'done') elapsed = 0;
+  if (!countUp && window.AudioContext) {
     // Unlock audio with the button press, before the timer ends.
     alarmAudio ??= new AudioContext();
     if (alarmAudio.state !== 'running') alarmAudio.resume().catch(() => {});
   }
-  deadline = Date.now() + remaining;
+  startedAt = Date.now() - elapsed;
   setState('running');
   interval = setInterval(tick, 50);
 });
@@ -189,6 +210,21 @@ reset.addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', tick);
 window.addEventListener('pageshow', tick);
+
+for (const button of modeButtons) {
+  button.addEventListener('click', () => {
+    const nextCountUp = button.dataset.timerMode === 'countup';
+    if (countUp === nextCountUp) return;
+    countUp = nextCountUp;
+    for (const option of modeButtons) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    durationOptions.hidden = countUp;
+    progress.hidden = countUp;
+    timer.setAttribute('aria-label', countUp ? 'Thời gian đã trôi qua' : 'Thời gian còn lại');
+    resetTimer();
+  });
+}
 
 for (const button of presets) {
   if (button.dataset.seconds) {
