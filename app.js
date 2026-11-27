@@ -1,0 +1,200 @@
+const byId = (id) => document.getElementById(id);
+const stage = byId('stage');
+const timer = byId('timer');
+const progress = byId('progress');
+const start = byId('start');
+const reset = byId('reset');
+const presets = [...document.querySelectorAll('.preset')];
+const durationDialog = byId('duration-dialog');
+const minutes = byId('minutes');
+const seconds = byId('seconds');
+
+const isLaundry = stage.classList.contains('laundry');
+const messages = isLaundry ? {
+  ready: ['Cho đồ vào lồng nào!', 'Máy Giặt Bé sẵn sàng', 'Bắt đầu giặt'],
+  running: ['Ù ù, quay đều!', 'Máy Giặt Bé đang quay', 'Tạm dừng'],
+  paused: ['Nghỉ một nhịp nha.', 'Đã tạm dừng', 'Giặt tiếp'],
+  done: ['Đến giờ lấy đồ rồi!', 'Đã giặt xong', 'Giặt lại'],
+} : {
+  ready: ['Chải cùng mình nha!', 'Răng Bé sẵn sàng', 'Bắt đầu chải'],
+  running: ['Xoẹt xoẹt xoẹt!', 'Răng Bé đang chải', 'Tạm dừng'],
+  paused: ['Nghỉ lấy hơi xíu.', 'Đã tạm dừng', 'Chải tiếp'],
+  done: ['Sạch bóng luôn!', 'Đã chải xong', 'Chải lại'],
+};
+const storageKey = isLaundry ? 'senseless.laundry.seconds' : 'senseless.brushing.seconds';
+const maxSeconds = 99 * 60 + 59;
+const validDuration = (value) => Number.isInteger(value) && value >= 1 && value <= maxSeconds;
+
+const defaultPreset = presets.find((button) => button.getAttribute('aria-pressed') === 'true');
+let duration = Number(defaultPreset.dataset.seconds) * 1000;
+try {
+  const saved = Number(localStorage.getItem(storageKey));
+  if (validDuration(saved)) duration = saved * 1000;
+} catch {
+  // The timer still works when storage is blocked.
+}
+
+let remaining = duration;
+let deadline = 0;
+let interval;
+let state = 'ready';
+
+function renderTime() {
+  const wholeSeconds = Math.ceil(remaining / 1000);
+  const minuteText = String(Math.floor(wholeSeconds / 60)).padStart(2, '0');
+  const secondText = String(wholeSeconds % 60).padStart(2, '0');
+  if (timer.textContent !== minuteText + ':' + secondText) {
+    timer.replaceChildren(minuteText, timer.querySelector('span'), secondText);
+  }
+  progress.max = duration;
+  progress.value = duration - remaining;
+}
+
+function setState(next) {
+  state = next;
+  stage.dataset.state = next;
+  const [speech, caption, label] = messages[next];
+  byId('speech').textContent = speech;
+  byId('stage-caption').textContent = caption;
+  byId('start-label').textContent = label;
+  start.toggleAttribute('data-running', next === 'running');
+  reset.disabled = next === 'ready';
+
+  const selectedSeconds = duration / 1000;
+  const matchesPreset = presets.some((button) => Number(button.dataset.seconds) === selectedSeconds);
+  for (const button of presets) {
+    const selected = button.dataset.seconds
+      ? Number(button.dataset.seconds) === selectedSeconds
+      : !matchesPreset;
+    button.setAttribute('aria-pressed', String(selected));
+    button.disabled = next === 'running' || next === 'paused';
+  }
+
+  renderTime();
+}
+
+function tick() {
+  if (state !== 'running') return;
+  remaining = Math.max(0, deadline - Date.now());
+  if (remaining === 0) {
+    clearInterval(interval);
+    setState('done');
+    return;
+  }
+  renderTime();
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  remaining = duration;
+  setState('ready');
+}
+
+function setDuration(value) {
+  if (!validDuration(value)) return;
+  duration = value * 1000;
+  try {
+    localStorage.setItem(storageKey, String(value));
+  } catch {
+    // The new duration remains available for this visit.
+  }
+  resetTimer();
+}
+
+start.addEventListener('click', () => {
+  if (state === 'running') {
+    tick();
+    if (state === 'running') {
+      clearInterval(interval);
+      setState('paused');
+    }
+    return;
+  }
+  if (state === 'done') remaining = duration;
+  deadline = Date.now() + remaining;
+  setState('running');
+  interval = setInterval(tick, 50);
+});
+
+reset.addEventListener('click', () => {
+  start.focus();
+  resetTimer();
+});
+document.addEventListener('visibilitychange', tick);
+window.addEventListener('pageshow', tick);
+
+for (const button of presets) {
+  if (button.dataset.seconds) {
+    button.addEventListener('click', () => setDuration(Number(button.dataset.seconds)));
+  }
+}
+
+byId('custom').addEventListener('click', () => {
+  minutes.value = Math.floor(duration / 60_000);
+  seconds.value = (duration / 1000) % 60;
+  seconds.setCustomValidity('');
+  durationDialog.showModal();
+});
+for (const field of [minutes, seconds]) {
+  field.addEventListener('input', () => seconds.setCustomValidity(''));
+}
+byId('duration-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = minutes.valueAsNumber * 60 + seconds.valueAsNumber;
+  if (!validDuration(value)) {
+    seconds.setCustomValidity('Chọn thời lượng ít nhất 1 giây.');
+    seconds.reportValidity();
+    return;
+  }
+  setDuration(value);
+  durationDialog.close();
+});
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+setState('ready');
+
+const install = byId('install');
+const standalone = matchMedia('(display-mode: standalone)');
+let installPrompt;
+
+function updateInstallButton() {
+  install.hidden = standalone.matches || navigator.standalone === true;
+}
+
+updateInstallButton();
+standalone.addEventListener('change', updateInstallButton);
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = undefined;
+  install.hidden = true;
+});
+install.addEventListener('click', async () => {
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = undefined;
+    try {
+      const choice = await prompt.prompt();
+      if (choice.outcome === 'accepted') install.hidden = true;
+      return;
+    } catch {
+      // Offer browser-specific installation directions instead.
+    }
+  }
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  byId('install-instructions').textContent = isAppleMobile
+    ? 'Mở trang trong Safari, bấm Chia sẻ rồi chọn Thêm vào màn hình chính.'
+    : 'Mở menu trình duyệt và chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính. Trên Safari cho Mac, chọn Tệp → Thêm vào Dock.';
+  byId('install-dialog').showModal();
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { byId('offline').hidden = false; })
+    .catch(() => {});
+}

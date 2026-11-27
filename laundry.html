@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="Hẹn giờ giặt đồ và xem Máy Giặt Bé quay theo nhịp.">
+  <title>Giặt đồ online · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+      <button class="install button" id="install" type="button"><span class="download-icon" aria-hidden="true">↓</span> Cài ứng dụng</button>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html" aria-current="page">Giặt đồ</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Giặt đồ online<span>.</span></h1>
+      <p>Bật máy giặt, đặt giờ rồi để Máy Giặt Bé quay cùng bạn.</p>
+    </section>
+    <div class="workspace">
+      <section class="stage laundry" id="stage" data-state="ready" aria-label="Hoạt họa Máy Giặt Bé">
+        <div class="scene" aria-hidden="true">
+          <div class="orbit"></div>
+          <span class="sparkle sparkle-one"></span>
+          <span class="sparkle sparkle-two"></span>
+          <span class="sparkle sparkle-three"></span>
+          <span class="sparkle sparkle-four"></span>
+          <span class="bubble bubble-one"></span>
+          <span class="bubble bubble-two"></span>
+          <span class="bubble bubble-three"></span>
+          <div class="washer">
+            <div class="washer-controls"><i></i><i></i><i></i></div>
+            <div class="washer-door">
+              <div class="washer-drum"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+        <p class="speech" id="speech" aria-live="polite">Cho đồ vào lồng nào!</p>
+        <div class="stage-caption"><span class="caption-dot" aria-hidden="true"></span><span id="stage-caption">Máy Giặt Bé sẵn sàng</span></div>
+      </section>
+      <section class="timer-panel" aria-labelledby="timer-title">
+        <h2 id="timer-title"><span class="clock-icon" aria-hidden="true"></span> Đồng hồ giặt đồ</h2>
+        <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">45<span>:</span>00</div>
+        <progress id="progress" value="0" max="2700000" aria-label="Tiến độ giặt đồ"></progress>
+        <div class="duration" role="group" aria-labelledby="duration-label">
+          <p id="duration-label">Thời lượng</p>
+          <div class="presets">
+            <button class="preset button" type="button" data-seconds="1800" aria-pressed="false">30 phút</button>
+            <button class="preset button" type="button" data-seconds="2700" aria-pressed="true">45 phút</button>
+            <button class="preset button" type="button" data-seconds="3600" aria-pressed="false">60 phút</button>
+            <button class="preset button custom" id="custom" type="button" aria-pressed="false">Tùy chỉnh</button>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="start button" id="start" type="button"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Bắt đầu giặt</span></button>
+          <button class="reset button" id="reset" type="button" aria-label="Đặt lại" title="Đặt lại" disabled>↺</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+
+  <dialog id="duration-dialog" aria-labelledby="duration-title">
+    <form id="duration-form">
+      <h2 id="duration-title">Đặt thời lượng</h2>
+      <div class="time-fields">
+        <label>Phút<input id="minutes" type="number" min="0" max="99" step="1" inputmode="numeric" required autofocus></label>
+        <label>Giây<input id="seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-close>Hủy</button>
+        <button class="button start" type="submit">Lưu thời lượng</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <h2 id="install-title">Cài Senseless</h2>
+    <p id="install-instructions"></p>
+    <div class="dialog-actions">
+      <button class="button start" type="button" data-close autofocus>Đã hiểu</button>
+    </div>
+  </dialog>
+</body>
+</html>
