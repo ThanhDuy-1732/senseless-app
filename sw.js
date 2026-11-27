@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '14';
+const cacheName = cachePrefix + '15';
 const pages = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const pages = [
   './eat.html',
   './drink.html',
   './sleep.html',
+  './chant.html',
 ];
 const appShell = [
   ...pages,
@@ -54,6 +55,9 @@ const appShell = [
   './assets/sleep-ready.webp',
   './assets/sleep-running.webp',
   './assets/sleep-done.webp',
+  './assets/chant-ready.webp',
+  './assets/chant-running.webp',
+  './assets/chant-done.webp',
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',

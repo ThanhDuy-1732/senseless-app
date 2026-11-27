@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#681b35">
+  <meta name="description" content="Chọn thời lượng và tụng theo nhịp mõ cùng Mèo.">
+  <title>Tụng kinh gõ mõ · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createChantScene } from './cat-scenes.mjs';
+    const beatSeconds = Number(document.querySelector('#stage').dataset.beatMs) / 1000;
+    mountMascot((canvas) => createChantScene(canvas, beatSeconds));
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+      <button class="install button" id="install" type="button"><span class="download-icon" aria-hidden="true">↓</span> Cài ứng dụng</button>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
+      <a href="./commute.html">Đi làm</a>
+      <a href="./work.html">Làm việc</a>
+      <a href="./eat.html">Ăn</a>
+      <a href="./drink.html">Uống</a>
+      <a href="./sleep.html">Ngủ</a>
+      <a href="./chant.html" aria-current="page">Tụng kinh gõ mõ</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Tụng kinh gõ mõ<span>.</span></h1>
+      <p>Chọn thời lượng và tụng theo nhịp mõ cùng Mèo.</p>
+    </section>
+    <div class="workspace">
+      <section class="stage chant" id="stage" data-activity="chant" data-beat-ms="960" data-state="ready" aria-label="Hoạt họa 3D Mèo gõ mõ trước quyển kinh">
+        <div class="scene" aria-hidden="true">
+          <div class="orbit"></div>
+          <span class="sparkle sparkle-one"></span>
+          <span class="sparkle sparkle-two"></span>
+          <span class="sparkle sparkle-three"></span>
+          <span class="sparkle sparkle-four"></span>
+          <div class="scene-fallback"></div>
+          <canvas class="mascot-canvas"></canvas>
+        </div>
+        <p class="speech" id="speech" aria-live="polite">Mèo đã chuẩn bị mõ.</p>
+        <div class="stage-caption"><span class="caption-dot" aria-hidden="true"></span><span id="stage-caption">Sẵn sàng tụng kinh</span></div>
+      </section>
+      <section class="timer-panel" aria-labelledby="timer-title">
+        <h2 id="timer-title"><span class="clock-icon" aria-hidden="true"></span> Đồng hồ tụng kinh</h2>
+        <div class="timer-modes" role="group" aria-label="Chế độ đồng hồ">
+          <button class="mode-button button" type="button" data-timer-mode="countdown" aria-pressed="true">Đếm ngược</button>
+          <button class="mode-button button" type="button" data-timer-mode="countup" aria-pressed="false">Đếm lên</button>
+        </div>
+        <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">10<span>:</span>00</div>
+        <progress id="progress" value="0" max="600000" aria-label="Tiến độ tụng kinh"></progress>
+        <div class="duration" role="group" aria-labelledby="duration-label">
+          <p id="duration-label">Thời lượng</p>
+          <div class="presets">
+            <button class="preset button" type="button" data-seconds="300" aria-pressed="false">5 phút</button>
+            <button class="preset button" type="button" data-seconds="600" aria-pressed="true">10 phút</button>
+            <button class="preset button" type="button" data-seconds="1200" aria-pressed="false">20 phút</button>
+            <button class="preset button custom" id="custom" type="button" aria-pressed="false">Tùy chỉnh</button>
+          </div>
+        </div>
+        <label class="sound-setting"><input id="chant-sound" type="checkbox" checked> Tiếng mõ</label>
+        <div class="controls">
+          <button class="start button" id="start" type="button"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Bắt đầu tụng</span></button>
+          <button class="reset button" id="reset" type="button" aria-label="Đặt lại" title="Đặt lại" disabled>↺</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+
+  <dialog id="duration-dialog" aria-labelledby="duration-title">
+    <form id="duration-form">
+      <h2 id="duration-title">Đặt thời lượng</h2>
+      <div class="time-fields">
+        <label>Phút<input id="minutes" type="number" min="0" max="99" step="1" inputmode="numeric" required autofocus></label>
+        <label>Giây<input id="seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-close>Hủy</button>
+        <button class="button start" type="submit">Lưu thời lượng</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <h2 id="install-title">Cài Senseless</h2>
+    <p id="install-instructions"></p>
+    <div class="dialog-actions">
+      <button class="button start" type="button" data-close autofocus>Đã hiểu</button>
+    </div>
+  </dialog>
+</body>
+</html>

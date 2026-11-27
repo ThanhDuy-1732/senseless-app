@@ -7,12 +7,20 @@ const reset = byId('reset');
 const presets = [...document.querySelectorAll('.preset')];
 const modeButtons = [...document.querySelectorAll('[data-timer-mode]')];
 const durationOptions = byId('duration-label').parentElement;
+const chantSound = byId('chant-sound');
+const chantBeatMs = Number(stage.dataset.beatMs);
 const durationDialog = byId('duration-dialog');
 const minutes = byId('minutes');
 const seconds = byId('seconds');
 
 const activity = stage.dataset.activity;
 const activityMessages = {
+  chant: {
+    ready: ['Mèo đã chuẩn bị mõ.', 'Sẵn sàng tụng kinh', 'Bắt đầu tụng'],
+    running: ['Thong thả theo từng nhịp.', 'Đang tụng kinh', 'Tạm dừng'],
+    paused: ['Dừng mõ một chút.', 'Đã tạm dừng', 'Tụng tiếp'],
+    done: ['Đã hết giờ tụng kinh.', 'Đã hoàn tất', 'Tụng lại'],
+  },
   eat: {
     ready: ['Mời bạn một miếng!', 'Mèo sẵn sàng ăn', 'Bắt đầu ăn'],
     running: ['Rộp rộp, ngon quá!', 'Mèo đang ăn', 'Tạm dừng'],
@@ -82,6 +90,7 @@ let startedAt = 0;
 let interval;
 let state = 'ready';
 let alarmAudio;
+let lastChantBeat = -1;
 
 function playTimerAlarm() {
   if (alarmAudio?.state !== 'running') return;
@@ -101,6 +110,27 @@ function playTimerAlarm() {
   volume.connect(alarmAudio.destination);
   tone.start(now);
   tone.stop(now + 0.46);
+}
+
+function playChantBeat() {
+  if (document.hidden || alarmAudio?.state !== 'running') return;
+  const beat = Math.floor(elapsed / chantBeatMs);
+  if (beat === lastChantBeat) return;
+  lastChantBeat = beat;
+  if (!chantSound.checked || elapsed % chantBeatMs > 120) return;
+
+  const now = alarmAudio.currentTime;
+  const tone = alarmAudio.createOscillator();
+  const volume = alarmAudio.createGain();
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(730, now);
+  tone.frequency.exponentialRampToValueAtTime(510, now + .035);
+  volume.gain.setValueAtTime(.17, now);
+  volume.gain.exponentialRampToValueAtTime(.001, now + .11);
+  tone.connect(volume);
+  volume.connect(alarmAudio.destination);
+  tone.start(now);
+  tone.stop(now + .11);
 }
 
 function renderTime() {
@@ -194,14 +224,18 @@ start.addEventListener('click', () => {
     return;
   }
   if (state === 'done') elapsed = 0;
-  if (!countUp && window.AudioContext) {
+  if (state !== 'paused') lastChantBeat = -1;
+  if ((!countUp || chantSound) && window.AudioContext) {
     // Unlock audio with the button press, before the timer ends.
     alarmAudio ??= new AudioContext();
     if (alarmAudio.state !== 'running') alarmAudio.resume().catch(() => {});
   }
   startedAt = Date.now() - elapsed;
   setState('running');
-  interval = setInterval(tick, 50);
+  interval = setInterval(() => {
+    tick();
+    if (chantSound && state === 'running') playChantBeat();
+  }, 50);
 });
 
 reset.addEventListener('click', () => {

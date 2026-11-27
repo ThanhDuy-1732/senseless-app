@@ -365,3 +365,23 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-done: url("./assets/sleep-done.webp");
   --mascot-cycle: 3.6s;
 }
+
+.chant {
+  --stage-glow: #627e72;
+  --mascot-ready: url("./assets/chant-ready.webp");
+  --mascot-running: url("./assets/chant-running.webp");
+  --mascot-done: url("./assets/chant-done.webp");
+  --mascot-cycle: .96s;
+}
+.sound-setting {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 32px;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.sound-setting input { accent-color: var(--wine); }

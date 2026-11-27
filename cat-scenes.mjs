@@ -327,3 +327,93 @@ export function createSleepScene(canvas) {
 
   return { resize, draw };
 }
+
+export function createChantScene(canvas, beatSeconds) {
+  const { scene, resize, render } = createMascotStage(canvas, -1.2);
+  const parts = modelParts();
+  const { oval, box, cylinder } = parts;
+  lightScene(scene, 0xffcb94);
+  floor(scene, parts, 0x947453, 0x684337);
+
+  const rosewood = paint(0x784631, .47);
+  const lacquer = paint(0xa95e37, .41);
+  const amber = paint(0xc88144, .36);
+  const gold = paint(0xefcb87, .39);
+  const paper = paint(0xffe8be, .66);
+  const jade = paint(0x688d75);
+  const bench = paint(0x87533a);
+
+  for (const x of [-.96, .96]) {
+    box(scene, bench, x, -1.19, .32, .19, .88, .50, .04);
+  }
+  box(scene, rosewood, 0, -.771, .37, 2.56, .16, 1.15, .075);
+  box(scene, lacquer, 0, -.660, .37, 2.65, .11, 1.20, .080);
+  box(scene, gold, 0, -.737, .957, 2.27, .026, .015, .009);
+
+  const cat = makeCat(scene, parts);
+  cat.cat.position.set(-.32, .40, .015);
+  cat.cat.scale.setScalar(1.19);
+
+  const book = new THREE.Group();
+  book.position.set(-.65, -.50, .68);
+  book.rotation.set(-.91, -.07, -.08);
+  scene.add(book);
+  box(book, jade, 0, 0, 0, 1.11, .55, .065, .043);
+  for (const side of [-1, 1]) {
+    const cover = box(book, paper, side * .246, .013, .047, .49, .48, .072, .034);
+    cover.rotation.y = side * .14;
+    for (let line = 0; line < 4; line++) {
+      box(cover, gold, side * .006, .125 - line * .077, .042, .29 - .022 * line, .012, .009);
+    }
+  }
+
+  const block = new THREE.Group();
+  block.position.set(.92, -.385, .78);
+  scene.add(block);
+  oval(block, jade, 0, -.173, 0, .415, .060, .31);
+  oval(block, amber, 0, 0, 0, .347, .185, .261);
+  oval(block, rosewood, .008, -.043, .215, .258, .045, .055).rotation.z = -.09;
+  oval(block, rosewood, -.104, .039, .245, .033, .031, .018);
+  oval(block, gold, -.108, .048, .260, .009, .009, .006);
+  oval(block, amber, .308, .019, -.037, .143, .086, .115).rotation.z = .57;
+  for (const x of [.035, .12, .20]) {
+    oval(block, gold, x, .062 - x * .15, .249 - x * .13, .016, .053, .013).rotation.z = -.29;
+  }
+
+  const mallet = new THREE.Group();
+  mallet.position.set(.42, -.12, .73);
+  scene.add(mallet);
+  cylinder(mallet, rosewood, 0, .23, 0, .025, .037, .60);
+  oval(mallet, lacquer, 0, .515, 0, .079, .081, .070);
+
+  const lotus = new THREE.Group();
+  lotus.position.set(-1.03, -.58, -.06);
+  scene.add(lotus);
+  cylinder(lotus, rosewood, 0, .018, 0, .21, .24, .066);
+  for (let i = 0; i < 7; i++) {
+    const angle = i * turn / 7;
+    const petal = oval(lotus, paint(0xcd9a9c), Math.cos(angle) * .135, .113, Math.sin(angle) * .135,
+      .066, .126, .041);
+    petal.rotation.set(Math.sin(angle) * .65, 0, -Math.cos(angle) * .65);
+  }
+  const lotusCenter = oval(lotus, gold, 0, .111, 0, .104, .073, .104);
+  const shoulder = vector(.33, -.25, .14);
+  const grip = new THREE.Vector3();
+  cat.reach(0, vector(-.33, -.25, .14), cat.cat.worldToLocal(vector(-.53, -.36, .65)));
+
+  function draw(state, seconds) {
+    const active = state === 'running' || state === 'paused';
+    const finished = state === 'done' ? 1 - Math.exp(-6 * seconds) : 0;
+    const lift = active ? Math.sin(Math.PI * (seconds % beatSeconds) / beatSeconds) : .79;
+    mallet.rotation.z = -Math.PI / 2 + lift * 1.06 - finished * .52;
+    mallet.position.y = -.12 - .18 * finished;
+    cat.reach(1, shoulder, cat.cat.worldToLocal(grip.copy(mallet.position)));
+    cat.expression(seconds, .09 + .045 * lift + .18 * finished, .12);
+    cat.chew(active ? .35 + .34 * lift : 0);
+    lotusCenter.scale.y = .073 + .021 * finished;
+    block.scale.setScalar(1 + (active ? .009 * (1 - lift) : 0));
+    render();
+  }
+
+  return { resize, draw };
+}
