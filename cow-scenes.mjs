@@ -151,7 +151,7 @@ function makeCow(parent, parts, helmet = false) {
     }
   }
 
-  return { cow, reach, expression };
+  return { cow, head, reach, expression };
 }
 
 export function createCommuteScene(canvas) {
@@ -460,11 +460,13 @@ export function createWorkScene(canvas, readCycle) {
         float sway = (noise(vec2(y * 4.2 - time * 3.1, seed)) - .5) * (.12 + y * .50);
         float width = .44 * pow(max(.001, 1.0 - y), .86);
         float x = abs(uvAt.x - .5 - sway);
-        float curl = .11 * (noise(uvAt * vec2(6.8, 7.6) - vec2(seed, time * 5.2)) - .50);
+        float eddy = noise(uvAt * vec2(6.8, 7.6) - vec2(seed, time * 5.2));
+        float curl = .14 * (eddy - .50)
+          + .053 * (noise(uvAt * vec2(15.0, 12.0) - vec2(seed, time * 8.2)) - .50) * y;
         float tongue = width - x + curl;
         float alpha = smoothstep(-.016, .085, tongue) * smoothstep(0.0, .23, y)
           * (1.0 - smoothstep(.80, 1.0, y)) * heat;
-        float core = clamp(.29 + tongue * 2.0 - y * .52 + .20 * noise(vec2(x * 8.0, y * 8.0 - time * 7.0)), 0.0, 1.0);
+        float core = clamp(.17 + tongue * 2.15 - y * .47 + .28 * eddy, 0.0, 1.0);
         vec3 color = mix(vec3(.83, .025, .005), vec3(2.65, .49, .025), smoothstep(.10, .50, core));
         color = mix(color, vec3(3.25, 1.44, .28), smoothstep(.47, .93, core));
         gl_FragColor = vec4(color, alpha);
@@ -487,20 +489,42 @@ export function createWorkScene(canvas, readCycle) {
   const glowTexture = new THREE.CanvasTexture(glowCanvas);
   glowTexture.colorSpace = THREE.SRGBColorSpace;
   const glowPaint = new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false });
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 1.68), glowPaint);
-  glow.position.set(-.49, 1.08, -.54);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.52, 2.48), glowPaint);
+  glow.position.set(-.53, .54, -.56);
   fireEffect.add(glow);
-  const flamePositions = [-1.29, -1.06, -.92, -.70, -.52, -.29, -.04, .21];
-  const flames = flamePositions.map((x, i) => {
+
+  // Head, shoulders, back, chest, and both moving forelegs supply separate flame roots.
+  const flameSites = [
+    ['head', -.39, .04, -.17, .61, 1.05, .97],
+    ['head', -.22, .27, -.19, .63, 1.03, .97],
+    ['head', .02, .40, -.22, .59, 1.06, .97],
+    ['head', .25, .27, -.18, .57, 1.06, .96],
+    ['head', .39, .02, -.10, .60, 1.02, .94],
+    ['body', -.48, -.52, -.14, .64, 1.22, .98],
+    ['body', -.49, -.32, .26, .59, 1.08, .94],
+    ['body', -.45, -.09, .07, .50, .98, .95],
+    ['body', .41, -.60, -.10, .65, 1.06, .98],
+    ['body', .46, -.33, .10, .55, 1.12, .96],
+    ['body', .42, -.10, .08, .53, 1.01, .95],
+    ['body', -.28, -.73, .40, .50, .91, .80],
+    ['body', -.02, -.77, .42, .48, .73, .72],
+    ['body', .24, -.72, .38, .50, .88, .78],
+    ['left', .31, -.10, .12, .43, .68, .84],
+    ['left', .65, -.12, .14, .46, .77, .90],
+    ['left', .98, -.09, .13, .39, .65, .88],
+    ['right', .38, -.10, -.04, .49, .78, .92],
+    ['right', .73, -.10, .02, .43, .70, .91],
+    ['right', .98, -.10, .06, .42, .71, .84],
+  ];
+  const flames = flameSites.map((site, i) => {
     const shader = flameSkin.clone();
     shader.uniforms.seed.value = i * 2.13;
     const plume = new THREE.Mesh(flameGeometry, shader);
-    plume.position.set(x, .86, -.38 + .19 * Math.cos(i * 2.9));
-    plume.rotation.y = .38 * Math.sin(i * 2.1);
+    plume.rotation.y = .52 * Math.sin(i * 2.1);
     fireEffect.add(plume);
-    return plume;
+    return { site, plume };
   });
-  const embers = Array.from({ length: 18 }, () => oval(fireEffect, ember, 0, 0, 0, 1, 1, 1));
+  const embers = Array.from({ length: 30 }, () => oval(fireEffect, ember, 0, 0, 0, 1, 1, 1));
   const metal = new THREE.MeshPhysicalMaterial({
     color: 0xdfa747, roughness: .29, metalness: .52, clearcoat: .36, emissive: 0x3c210b,
   });
@@ -531,37 +555,56 @@ export function createWorkScene(canvas, readCycle) {
     return piece;
   });
   const heatLight = new THREE.PointLight(0xff652a, 0, 4.6);
-  heatLight.position.set(-.65, 1.13, .56);
-  scene.add(heatLight);
+  heatLight.position.set(-.66, 1.14, .60);
+  const deskLight = new THREE.PointLight(0xff8a3c, 0, 3.2);
+  deskLight.position.set(-.36, -.17, .85);
+  scene.add(heatLight, deskLight);
+  const root = new THREE.Vector3();
 
-  function workEffects(seconds, active) {
-    const clock = (readCycle?.() ?? seconds % 60) || 0;
-    const burning = active && clock >= 30 && clock < 40;
-    const paid = active && clock >= 40;
-    const cooling = paid ? Math.max(0, 1 - (clock - 40) / 20) : 0;
-    const heat = burning ? Math.min(1, .42 + (clock - 30) * .94) : cooling;
-    heatLight.intensity = (5.1 + 1.35 * Math.sin(seconds * 13)) * heat;
-    glow.visible = heat > .02;
-    glowPaint.opacity = heat * (.67 + .10 * Math.sin(seconds * 12));
-    glow.scale.set(1, .64 + .36 * heat, 1);
-    for (const [i, flame] of flames.entries()) {
-      flame.visible = heat > .02;
-      const pulse = .66 * Math.sin(seconds * 8.3 + i * 1.59) + .34 * Math.sin(seconds * 5.5 + i);
-      const jet = (.70 + .59 * (1 - Math.abs(i - 3) / 5) + .20 * pulse) * heat;
-      flame.position.y = .54 + jet * .42;
-      flame.scale.set((.50 + .097 * pulse) * (.35 + .65 * heat), jet, 1);
-      flame.rotation.z = .17 * Math.sin(seconds * 5.7 + i) + (i - 3) * -.025;
-      flame.material.uniforms.time.value = seconds;
-      flame.material.uniforms.heat.value = Math.min(1, heat * 1.35);
+  function fireRoot(site) {
+    const [zone, x, y, z] = site;
+    if (zone === 'left' || zone === 'right') {
+      const left = zone === 'left';
+      root.copy(left ? leftShoulder : rightShoulder).lerp(left ? hoofLeft : hoofRight, x);
+      root.y += y;
+      root.z += z;
+      return root.applyMatrix4(worker.cow.matrixWorld);
     }
-    for (const [i, spark] of embers.entries()) {
-      const age = (seconds * (.72 + i % 3 * .12) + i * .163) % 1;
-      spark.visible = heat > .10;
-      spark.position.set(-.56 + Math.sin(i * 5.3 + age) * (.68 + .44 * age),
-        .78 + age * 1.13, -.25 + i % 4 * .18);
-      const sparkSize = (.019 + i % 3 * .010) * (1 - age) * heat;
-      spark.scale.set(sparkSize * .62, sparkSize * (1.7 + age), sparkSize * .69);
-      spark.rotation.z = .22 + .52 * Math.sin(i + seconds * 2.1);
+    const anchor = zone === 'head' ? worker.head : worker.cow;
+    return root.set(x, y, z).applyMatrix4(anchor.matrixWorld);
+  }
+
+  function workEffects(seconds, heat, paid) {
+    heatLight.intensity = (4.7 + 1.2 * Math.sin(seconds * 13)) * heat;
+    deskLight.intensity = (2.2 + .72 * Math.sin(seconds * 9 + .6)) * heat;
+    fireEffect.visible = heat > .02;
+    glowPaint.opacity = heat * (.54 + .12 * Math.sin(seconds * 12));
+    glow.scale.set(.91 + .09 * heat, .64 + .36 * heat, 1);
+    if (fireEffect.visible) {
+      worker.cow.updateMatrixWorld(true);
+      for (const [i, { site, plume }] of flames.entries()) {
+        const [, , , , width, height, opacity] = site;
+        const pulse = .68 * Math.sin(seconds * (8.3 + i % 4) + i * 1.59)
+          + .32 * Math.sin(seconds * 5.5 + i);
+        const jet = height * (.94 + .23 * pulse) * heat;
+        plume.position.copy(fireRoot(site));
+        plume.position.y += jet * .41;
+        plume.scale.set(width * (1 + .19 * pulse) * (.43 + .57 * heat), jet, 1);
+        plume.rotation.z = .23 * Math.sin(seconds * 5.7 + i);
+        plume.material.uniforms.time.value = seconds;
+        plume.material.uniforms.heat.value = Math.min(1, heat * 1.32) * opacity;
+      }
+      for (const [i, spark] of embers.entries()) {
+        const age = (seconds * (.71 + i % 5 * .11) + i * .167) % 1;
+        spark.visible = heat > .10;
+        spark.position.copy(fireRoot(flameSites[i % flameSites.length]));
+        spark.position.x += Math.sin(i * 4.7 + age * 2.1) * (.06 + .43 * age);
+        spark.position.y += age * (1.10 + i % 3 * .24) * heat;
+        spark.position.z += .08 + .21 * age;
+        const sparkSize = (.013 + i % 4 * .007) * (1 - age) * heat;
+        spark.scale.set(sparkSize * .62, sparkSize * (2.15 + age), sparkSize * .69);
+        spark.rotation.z = .22 + .52 * Math.sin(i + seconds * 2.1);
+      }
     }
     for (const [i, piece] of rain.entries()) {
       const age = (seconds * (.68 + i % 4 * .055) + i * .117) % 1;
@@ -571,15 +614,18 @@ export function createWorkScene(canvas, readCycle) {
       piece.rotation.set(.31 + .48 * Math.sin(age * 9 + i), age * turn * 1.5 + i, i * .76 + age * 3);
       piece.scale.setScalar(paid ? Math.min(1, age * 18, (1 - age) * 13) : 0);
     }
-    return { heat, paid };
   }
 
-  function draw(state, seconds) {
+  function draw(state, seconds, effectsOnly = false) {
     const working = state === 'running' || state === 'paused';
     const done = state === 'done';
     const beat = seconds * turn / cycle;
+    const clock = (readCycle?.() ?? seconds % 60) || 0;
+    const burning = working && clock >= 30 && clock < 40;
+    const paid = working && clock >= 40;
+    const cooling = paid ? Math.max(0, 1 - (clock - 40) / 20) : 0;
+    const heat = burning ? Math.min(1, .52 + (clock - 30) * 1.12) : cooling;
     const finished = done ? THREE.MathUtils.smoothstep(seconds, .22, 1.18) : 0;
-    const { heat, paid } = workEffects(seconds, working);
     const typingBreak = .65 + .35 * Math.cos(beat * 2 + 1.6);
     const gesture = paid ? Math.max(0, Math.sin(beat - .31)) ** 2 : 0;
     const tapping = beat * 6 + .29 * Math.sin(beat * 2) + .44 * heat * Math.sin(beat * 5);
@@ -610,17 +656,14 @@ export function createWorkScene(canvas, readCycle) {
     doneMark.visible = done;
     doneMark.scale.setScalar(finished);
     doneMark.rotation.z = -.18 * (1 - finished);
+    workEffects(seconds, heat, paid);
+    const hidden = effectsOnly
+      ? scene.children.filter((object) => object !== fireEffect && !object.isLight && object.visible)
+      : [];
+    for (const object of hidden) object.visible = false;
     render(seconds);
+    for (const object of hidden) object.visible = true;
   }
 
-  return {
-    resize, draw,
-    drawFire(seconds) {
-      workEffects(seconds, true);
-      const hidden = scene.children.filter((object) => object !== fireEffect && !object.isLight && object.visible);
-      for (const object of hidden) object.visible = false;
-      render(seconds);
-      for (const object of hidden) object.visible = true;
-    },
-  };
+  return { resize, draw, drawFire: (seconds) => draw('running', seconds, true) };
 }
