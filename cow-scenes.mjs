@@ -415,19 +415,58 @@ export function createWorkScene(canvas, readCycle) {
   long.rotation.z = -.64;
 
   const ember = new THREE.MeshBasicMaterial({ color: 0xffa34b });
-  const flameSkin = new THREE.MeshStandardMaterial({
-    color: 0xd94128, emissive: 0xd43b17, emissiveIntensity: .9, roughness: .68,
+  const flameGeometry = new THREE.PlaneGeometry(1, 1);
+  const flameSkin = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      time: { value: 0 },
+      heat: { value: 0 },
+      seed: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 uvAt;
+      void main() {
+        uvAt = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float time;
+      uniform float heat;
+      uniform float seed;
+      varying vec2 uvAt;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 cell = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
+          mix(hash(cell + vec2(0.0, 1.0)), hash(cell + 1.0), f.x), f.y);
+      }
+
+      void main() {
+        float y = uvAt.y;
+        float sway = (noise(vec2(y * 4.2 - time * 3.1, seed)) - .5) * (.12 + y * .50);
+        float width = .44 * pow(max(.001, 1.0 - y), .86);
+        float x = abs(uvAt.x - .5 - sway);
+        float curl = .11 * (noise(uvAt * vec2(6.8, 7.6) - vec2(seed, time * 5.2)) - .50);
+        float tongue = width - x + curl;
+        float alpha = smoothstep(-.016, .085, tongue) * smoothstep(0.0, .095, y)
+          * (1.0 - smoothstep(.80, 1.0, y)) * heat;
+        float core = clamp(.29 + tongue * 2.0 - y * .52 + .20 * noise(vec2(x * 8.0, y * 8.0 - time * 7.0)), 0.0, 1.0);
+        vec3 color = mix(vec3(.83, .025, .005), vec3(2.65, .49, .025), smoothstep(.10, .50, core));
+        color = mix(color, vec3(3.25, 1.44, .28), smoothstep(.47, .93, core));
+        gl_FragColor = vec4(color, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
   });
-  const flameCore = new THREE.MeshBasicMaterial({ color: 0xffcc62 });
-  const flameShape = new THREE.SphereGeometry(1, 24, 19);
-  const points = flameShape.attributes.position;
-  for (let i = 0; i < points.count; i++) {
-    const y = points.getY(i);
-    const tip = (y + 1) / 2;
-    points.setX(i, points.getX(i) * (1.04 - .55 * tip) + .44 * tip ** 3);
-    points.setZ(i, points.getZ(i) * (1 - .48 * tip));
-  }
-  flameShape.computeVertexNormals();
   const fireEffect = new THREE.Group();
   scene.add(fireEffect);
   const glowCanvas = document.createElement('canvas');
@@ -445,20 +484,13 @@ export function createWorkScene(canvas, readCycle) {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 1.68), glowPaint);
   glow.position.set(-.49, 1.08, -.54);
   fireEffect.add(glow);
-  const flamePositions = [-1.31, -1.12, -.91, -.64, -.38, -.13, .13, .36];
+  const flamePositions = [-1.29, -1.06, -.92, -.70, -.52, -.29, -.04, .21];
   const flames = flamePositions.map((x, i) => {
-    const plume = new THREE.Group();
-    plume.position.set(x, .71, -.34 + .07 * Math.cos(i));
-    plume.add(new THREE.Mesh(flameShape, flameSkin));
-    const core = new THREE.Mesh(flameShape, flameCore);
-    core.position.set(.035, -.27, .68);
-    core.scale.set(.56, .59, .55);
-    plume.add(core);
-    const lick = new THREE.Mesh(flameShape, flameSkin);
-    lick.position.set(i % 2 ? -.53 : .49, -.50, .24);
-    lick.scale.set(.65, .63, .58);
-    lick.rotation.z = i % 2 ? -.28 : .23;
-    plume.add(lick);
+    const shader = flameSkin.clone();
+    shader.uniforms.seed.value = i * 2.13;
+    const plume = new THREE.Mesh(flameGeometry, shader);
+    plume.position.set(x, .86, -.38 + .19 * Math.cos(i * 2.9));
+    plume.rotation.y = .38 * Math.sin(i * 2.1);
     fireEffect.add(plume);
     return plume;
   });
@@ -492,8 +524,8 @@ export function createWorkScene(canvas, readCycle) {
     }
     return piece;
   });
-  const heatLight = new THREE.DirectionalLight(0xff6e35, 0);
-  heatLight.position.set(-1.2, 2, 1);
+  const heatLight = new THREE.PointLight(0xff652a, 0, 4.6);
+  heatLight.position.set(-.65, 1.13, .56);
   scene.add(heatLight);
 
   function workEffects(seconds, active) {
@@ -502,24 +534,28 @@ export function createWorkScene(canvas, readCycle) {
     const paid = active && clock >= 40;
     const cooling = paid ? Math.max(0, 1 - (clock - 40) / 20) : 0;
     const heat = burning ? Math.min(1, .42 + (clock - 30) * .94) : cooling;
-    heatLight.intensity = 2.20 * heat;
+    heatLight.intensity = (5.1 + 1.35 * Math.sin(seconds * 13)) * heat;
     glow.visible = heat > .02;
     glowPaint.opacity = heat * (.67 + .10 * Math.sin(seconds * 12));
     glow.scale.set(1, .64 + .36 * heat, 1);
     for (const [i, flame] of flames.entries()) {
       flame.visible = heat > .02;
-      const pulse = .66 * Math.sin(seconds * 13 + i * 1.59) + .34 * Math.sin(seconds * 7.5 + i);
-      const reach = (.22 + .29 * (1 - Math.abs(i - 3) / 5) + .12 * pulse) * heat;
-      flame.position.y = .55 + reach * .52;
-      flame.scale.set((.115 + .040 * pulse) * (.3 + .7 * heat), reach, (.12 + .03 * pulse) * heat);
-      flame.rotation.z = .21 * Math.sin(seconds * 8.1 + i);
+      const pulse = .66 * Math.sin(seconds * 8.3 + i * 1.59) + .34 * Math.sin(seconds * 5.5 + i);
+      const jet = (.70 + .59 * (1 - Math.abs(i - 3) / 5) + .20 * pulse) * heat;
+      flame.position.y = .54 + jet * .42;
+      flame.scale.set((.50 + .097 * pulse) * (.35 + .65 * heat), jet, 1);
+      flame.rotation.z = .17 * Math.sin(seconds * 5.7 + i) + (i - 3) * -.025;
+      flame.material.uniforms.time.value = seconds;
+      flame.material.uniforms.heat.value = Math.min(1, heat * 1.35);
     }
     for (const [i, spark] of embers.entries()) {
       const age = (seconds * (.72 + i % 3 * .12) + i * .163) % 1;
       spark.visible = heat > .10;
       spark.position.set(-.56 + Math.sin(i * 5.3 + age) * (.68 + .44 * age),
         .78 + age * 1.13, -.25 + i % 4 * .18);
-      spark.scale.setScalar((.018 + i % 3 * .012) * (1 - age) * heat);
+      const sparkSize = (.019 + i % 3 * .010) * (1 - age) * heat;
+      spark.scale.set(sparkSize * .62, sparkSize * (1.7 + age), sparkSize * .69);
+      spark.rotation.z = .22 + .52 * Math.sin(i + seconds * 2.1);
     }
     for (const [i, piece] of rain.entries()) {
       const age = (seconds * (.68 + i % 4 * .055) + i * .117) % 1;

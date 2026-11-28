@@ -1,17 +1,11 @@
 import * as THREE from './assets/three-r187.min.mjs';
 import { createMascotStage } from './mascot.mjs';
-import { contactShadow, modelParts, texturedPaint } from './scene-parts.mjs';
+import { contactShadow, lightScene, modelParts, texturedPaint } from './scene-parts.mjs';
 
 export function createFaceMaskScene(canvas) {
   const { scene, resize, render } = createMascotStage(canvas, .6, true);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  scene.add(new THREE.HemisphereLight(0xfff9f3, 0x9f82b3, 1.65));
-  const key = new THREE.DirectionalLight(0xfff3e5, 2.2);
-  key.position.set(-3, 5, 6);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0xc3fff0, 2);
-  rim.position.set(4, 3, -4);
-  scene.add(rim);
+  lightScene(scene, 0x9ce9ce);
 
   const character = new THREE.Group();
   scene.add(character);
@@ -95,7 +89,23 @@ export function createFaceMaskScene(canvas) {
   oval(hair, .62, 1.22, -.24, .51, .46, .46);
   oval(skin, -.91, .27, .02, .18, .26, .17);
   oval(skin, .91, .27, .02, .18, .26, .17);
-  oval(faceSkin, 0, .35, 0, .97, 1.06, .73);
+  const faceShape = new THREE.SphereGeometry(1, 64, 42);
+  const faceVertices = faceShape.attributes.position;
+  for (let i = 0; i < faceVertices.count; i++) {
+    const x = faceVertices.getX(i);
+    const y = faceVertices.getY(i);
+    const z = faceVertices.getZ(i);
+    const front = Math.max(0, z);
+    const socket = Math.exp(-((Math.abs(x) - .34) ** 2 * 32 + (y - .16) ** 2 * 43));
+    const cheeks = Math.exp(-((Math.abs(x) - .49) ** 2 * 15 + (y + .11) ** 2 * 21));
+    faceVertices.setX(i, x * (y < -.27 ? 1 + .17 * (y + .27) : 1));
+    faceVertices.setZ(i, z + front ** 3 * (.077 * cheeks - .094 * socket));
+  }
+  faceShape.computeVertexNormals();
+  const skinMesh = new THREE.Mesh(faceShape, faceSkin);
+  skinMesh.position.set(0, .35, 0);
+  skinMesh.scale.set(.97, 1.06, .73);
+  character.add(skinMesh);
   for (const side of [-1, 1]) {
     oval(robe, side * .942, -.005, .129, .050, .054, .033);
     oval(shine, side * .943, -.040, .154, .032, .033, .019);
@@ -109,20 +119,22 @@ export function createFaceMaskScene(canvas) {
 
   const eyes = [-.34, .34].map((x) => {
     const eye = new THREE.Group();
-    eye.position.set(x, .52, .667);
+    eye.position.set(x, .52, .615);
+    eye.rotation.y = Math.sign(x) * .28;
     character.add(eye);
-    oval(ink, 0, 0, 0, .124, .118, .045, eye);
-    oval(shine, 0, -.010, .033, .097, .087, .020, eye);
-    oval(blush, .005, -.014, .047, .073, .081, .024, eye);
+    oval(ink, 0, 0, 0, .134, .101, .045, eye);
+    oval(shine, 0, -.010, .033, .106, .078, .020, eye);
+    oval(material(0x73534c), .005, -.014, .047, .073, .075, .024, eye);
     oval(ink, .007, -.012, .062, .053, .067, .022, eye);
     oval(shine, -.019, .027, .083, .018, .023, .009, eye);
     oval(shine, .028, -.035, .080, .010, .012, .006, eye);
-    const brow = oval(hair, x - .018, .740, .632, .173, .026, .035);
+    const brow = oval(hair, x - .018, .740, .617, .160, .026, .035);
+    oval(hair, -.117 * Math.sign(x), .032, .016, .036, .013, .010, eye);
     brow.rotation.z = -.20 * Math.sign(x);
     return { eye, brow };
   });
-  oval(skin, 0, .249, .726, .105, .146, .093);
-  oval(skin, 0, .204, .775, .120, .081, .071);
+  oval(skin, 0, .249, .715, .088, .146, .091);
+  oval(skin, 0, .202, .766, .110, .066, .072);
   for (const x of [-.084, .084]) oval(blush, x, .166, .801, .024, .010, .017);
   const mouth = oval(lip, 0, -.141, .653, .147, .053, .048);
   const smile = oval(ink, 0, -.149, .687, .111, .012, .018);
@@ -220,9 +232,10 @@ export function createFaceMaskScene(canvas) {
     const applied = active ? (reducedMotion.matches ? 1 : THREE.MathUtils.smoothstep(seconds, 0, .8))
       : done ? 1 - THREE.MathUtils.smoothstep(seconds, .12, 1.15) : 0;
     const phase = Math.max(0, seconds - .8) * (2 * Math.PI / 3.2);
-    character.position.y = active ? .035 * applied * Math.sin(phase) : 0;
-    character.rotation.y = active ? .12 * applied * Math.sin(phase) : .045 * Math.sin(seconds * 3);
-    character.rotation.z = active ? .032 * applied * Math.sin(phase + .5) : done ? -.035 * (1 - applied) : 0;
+    const breath = Math.sin(phase);
+    character.position.y = active ? .049 * applied * breath : 0;
+    character.rotation.y = active ? .15 * applied * breath : .045 * Math.sin(seconds * 3);
+    character.rotation.z = active ? .053 * applied * Math.sin(phase + .5) : done ? -.059 * (1 - applied) : 0;
     sheet.position.set(done ? .29 * (1 - applied) : 0, -.82 + 1.17 * applied, .66 * (1 - applied));
     sheet.rotation.set(.25 * (1 - applied), 0, done ? -.25 * (1 - applied) : 0);
     sheet.scale.setScalar(.69 + .31 * applied);
@@ -236,7 +249,9 @@ export function createFaceMaskScene(canvas) {
       connect(sleeve, shoulder, elbow);
       connect(forearm, elbow, handTarget);
       hand.position.copy(handTarget);
-      hand.rotation.z = side * (.46 - .25 * applied);
+      hand.rotation.x = -.15 + .21 * pat;
+      hand.rotation.y = side * (.17 + .20 * pat);
+      hand.rotation.z = side * (.46 - .25 * applied - .13 * pat);
     }
 
     const blink = active ? Math.max(0, 1 - Math.abs(phase % (2 * Math.PI) - 3.4) / .24) : 0;

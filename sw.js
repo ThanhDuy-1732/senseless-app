@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '16';
+const cacheName = cachePrefix + '17';
 const pages = [
   './',
   './index.html',
@@ -12,12 +12,15 @@ const pages = [
   './drink.html',
   './sleep.html',
   './chant.html',
+  './emotion.html',
 ];
 const appShell = [
   ...pages,
   './styles.css',
   './app.js',
   './mascot.mjs',
+  './emotion.mjs',
+  './emotion-scene.mjs',
   './tooth-scene.mjs',
   './laundry-scene.mjs',
   './face-mask-scene.mjs',
@@ -61,6 +64,9 @@ const appShell = [
   './assets/chant-ready.webp',
   './assets/chant-running.webp',
   './assets/chant-done.webp',
+  ...['cat', 'dog', 'cow', 'snake', 'chicken'].flatMap((animal) =>
+    ['joy', 'sadness', 'anger', 'fear', 'surprise', 'disgust']
+      .map((emotion) => `./assets/emotion-${animal}-${emotion}.webp`)),
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',

@@ -405,3 +405,34 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   cursor: pointer;
 }
 .sound-setting input { accent-color: var(--wine); }
+
+.emotion-stage {
+  --stage-glow: #9b647f;
+  --mascot-ready: var(--emotion-frames, url("./assets/emotion-cat-joy.webp"));
+  --mascot-running: var(--mascot-ready);
+  --mascot-done: var(--mascot-ready);
+  --mascot-cycle: 2.5s;
+}
+.emotion-stage[data-state] .scene-fallback {
+  background-size: 1400% 500%;
+  background-position: 0 0;
+}
+.emotion-stage:is([data-state="running"], [data-state="paused"]) .scene-fallback {
+  background-position-y: var(--emotion-row, 25%);
+  animation-name: emotion-frames;
+  animation-timing-function: steps(14, jump-none);
+}
+.emotion-stage[data-state="done"] .scene-fallback {
+  background-position-y: 100%;
+  animation-name: emotion-frames;
+  animation-timing-function: steps(13, end);
+}
+@keyframes emotion-frames { to { background-position-x: 100%; } }
+
+.emotion-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
+.emotion-options label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 700; }
+.emotion-options select { width: 100%; min-height: 42px; padding-inline: 6px; color: var(--wine); font: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  .emotion-stage[data-state="done"] .scene-fallback { background-position-x: 100%; }
+}
