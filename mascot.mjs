@@ -1,25 +1,61 @@
-import { OrthographicCamera, Scene, WebGLRenderer } from './assets/three-r187.min.mjs';
+import {
+  ACESFilmicToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer,
+} from './assets/three-r187.min.mjs';
 
-export function createMascotStage(canvas, cameraX) {
+export function createMascotStage(canvas, cameraX, studio = false) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new Scene();
-  const camera = new OrthographicCamera();
+  const camera = studio ? new PerspectiveCamera(28, 1, .1, 35) : new OrthographicCamera();
+  const distance = 10.6;
+  const homeAngle = Math.atan2(cameraX, 9);
+  let framed = false;
   camera.position.set(cameraX, 1.3, 9);
   camera.lookAt(0, -.08, 0);
+  if (studio) {
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.17;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+  }
 
   function resize(width, height, pixelRatio) {
     renderer.setPixelRatio(Math.min(pixelRatio, 1.75));
     renderer.setSize(width, height, false);
     const aspect = width / height;
     const halfHeight = Math.max(2.12, 2.18 / aspect);
-    camera.top = halfHeight;
-    camera.bottom = -halfHeight;
-    camera.left = -halfHeight * aspect;
-    camera.right = halfHeight * aspect;
+    if (studio) {
+      camera.aspect = aspect;
+      camera.fov = 2 * Math.atan(halfHeight / distance) * 180 / Math.PI;
+    } else {
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.left = -halfHeight * aspect;
+      camera.right = halfHeight * aspect;
+    }
     camera.updateProjectionMatrix();
   }
 
-  return { scene, resize, render: () => renderer.render(scene, camera) };
+  function render(seconds = 0) {
+    if (studio) {
+      if (!framed) {
+        scene.traverse((object) => {
+          if (object.isMesh && object.material.isMeshStandardMaterial &&
+              !object.material.transparent && !object.userData.skipShadow) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+          }
+        });
+        framed = true;
+      }
+      const angle = homeAngle + .035 * Math.sin(seconds * 1.15);
+      camera.position.set(Math.sin(angle) * distance,
+        1.36 + .14 * Math.sin(seconds * .87), Math.cos(angle) * distance);
+      camera.lookAt(0, -.065, 0);
+    }
+    renderer.render(scene, camera);
+  }
+
+  return { scene, resize, render };
 }
 
 export function mountMascot(createScene) {
@@ -81,4 +117,5 @@ export function mountMascot(createScene) {
     delete stage.dataset.renderer;
   });
   resize();
+  return repaint;
 }

@@ -15,6 +15,12 @@ const seconds = byId('seconds');
 
 const activity = stage.dataset.activity;
 const activityMessages = {
+  emotion: {
+    ready: ['Chọn cảm xúc cho bạn diễn!', 'Sẵn sàng', 'Bắt đầu diễn'],
+    running: ['Đang biểu cảm', 'Đang biểu diễn', 'Tạm dừng'],
+    paused: ['Nghỉ một chút nha.', 'Đã tạm dừng', 'Tiếp tục'],
+    done: ['Cảm ơn bạn đã xem!', 'Đã hết giờ biểu diễn', 'Diễn lại'],
+  },
   chant: {
     ready: ['Mèo đã chuẩn bị mõ.', 'Sẵn sàng tụng kinh', 'Bắt đầu tụng'],
     running: ['Thong thả theo từng nhịp.', 'Đang tụng kinh', 'Tạm dừng'],
@@ -134,6 +140,17 @@ function playChantBeat() {
 }
 
 function renderTime() {
+  if (activity === 'emotion') {
+    const slot = String(Math.floor(elapsed / 30_000));
+    if (stage.dataset.emotionSlot !== slot) stage.dataset.emotionSlot = slot;
+  }
+  if (activity === 'work') {
+    const cycleSeconds = (elapsed % 60_000) / 1000;
+    stage.dataset.workCycle = cycleSeconds;
+    const phase = cycleSeconds < 30 ? 'typing' : cycleSeconds < 40 ? 'fire' : 'payday';
+    if (stage.dataset.workPhase !== phase) stage.dataset.workPhase = phase;
+    if (cycleSeconds >= 40) stage.style.setProperty('--work-heat', 1 - (cycleSeconds - 40) / 20);
+  }
   const wholeSeconds = countUp
     ? Math.floor(elapsed / 1000)
     : Math.ceil((duration - elapsed) / 1000);

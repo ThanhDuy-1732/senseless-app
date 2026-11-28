@@ -14,7 +14,8 @@
   <script type="module">
     import { mountMascot } from './mascot.mjs';
     import { createWorkScene } from './cow-scenes.mjs';
-    mountMascot(createWorkScene);
+    const stage = document.querySelector('#stage');
+    mountMascot((canvas) => createWorkScene(canvas, () => Number(stage.dataset.workCycle)));
   </script>
 </head>
 <body>
@@ -39,10 +40,11 @@
       <a href="./drink.html">Uống</a>
       <a href="./sleep.html">Ngủ</a>
       <a href="./chant.html">Tụng kinh gõ mõ</a>
+      <a href="./emotion.html">Cảm xúc</a>
     </nav>
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Làm việc<span>.</span></h1>
-      <p>Bò đã mở laptop. Chọn một phiên làm việc và gõ phím cùng Bò.</p>
+      <p>Gõ phím cùng Bò. Coi chừng deadline bốc lửa, rồi tới màn mưa tiền.</p>
     </section>
     <div class="workspace">
       <section class="stage work" id="stage" data-activity="work" data-state="ready" aria-label="Hoạt họa 3D Bò làm việc với laptop">

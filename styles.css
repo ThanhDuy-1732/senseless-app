@@ -343,6 +343,26 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-done: url("./assets/work-done.webp");
   --mascot-cycle: 2.4s;
 }
+.work[data-work-phase="fire"] {
+  --mascot-running: url("./assets/work-fire.webp");
+  --mascot-cycle: 1.2s;
+}
+.work[data-work-phase="payday"] {
+  --mascot-running: url("./assets/work-payday.webp");
+  --mascot-cycle: 1.2s;
+}
+.work[data-work-phase="payday"]:is([data-state="running"], [data-state="paused"]) .scene-fallback::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: url("./assets/work-embers.webp") 0 0 / 1400% 100% no-repeat;
+  opacity: var(--work-heat, 1);
+  animation: mascot-frames .84s steps(13, end) infinite;
+}
+.work[data-work-phase="payday"][data-state="paused"] .scene-fallback::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .work[data-work-phase="payday"]:is([data-state="running"], [data-state="paused"]) .scene-fallback::after { animation: none; }
+}
 
 .eat {
   --stage-glow: #ac6b5f;

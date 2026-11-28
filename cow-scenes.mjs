@@ -1,54 +1,100 @@
 import * as THREE from './assets/three-r187.min.mjs';
 import { createMascotStage } from './mascot.mjs';
-import { floor, lightScene, modelParts, paint, turn, vector } from './scene-parts.mjs';
+import { contactShadow, floor, furTufts, lightScene, modelParts, paint, texturedPaint, turn, vector } from './scene-parts.mjs';
 
 const cycle = 2.4;
 
 function makeCow(parent, parts, helmet = false) {
-  const { mesh, oval, pointLimb } = parts;
-  const cocoa = paint(0x945338);
-  const caramel = paint(0xb8754c);
-  const cream = paint(0xffe9ca);
+  const { mesh, oval, pointLimb, arm, poseArm } = parts;
+  const cocoa = texturedPaint('#884931');
+  const cream = texturedPaint('#f5dfc0');
+  const coat = texturedPaint('#9e5f40', (ctx) => {
+    ctx.fillStyle = '#f3e0c5';
+    ctx.beginPath();
+    ctx.moveTo(.150, .09);
+    ctx.bezierCurveTo(.27, .14, .18, .32, .313, .30);
+    ctx.bezierCurveTo(.425, .29, .384, .53, .366, .64);
+    ctx.bezierCurveTo(.352, .79, .283, .72, .279, .98);
+    ctx.lineTo(.09, 1);
+    ctx.bezierCurveTo(.15, .78, .072, .68, .113, .53);
+    ctx.bezierCurveTo(.173, .39, .113, .24, .150, .09);
+    ctx.fill();
+  });
+  const face = texturedPaint('#a76648', (ctx) => {
+    ctx.fillStyle = '#f2dfc5';
+    ctx.beginPath();
+    ctx.moveTo(.191, 0);
+    ctx.bezierCurveTo(.235, .23, .169, .34, .195, .47);
+    ctx.bezierCurveTo(.204, .63, .143, .63, .107, .80);
+    ctx.lineTo(.10, 1);
+    ctx.lineTo(.40, 1);
+    ctx.bezierCurveTo(.384, .73, .324, .64, .323, .52);
+    ctx.bezierCurveTo(.328, .39, .279, .29, .298, .23);
+    ctx.lineTo(.312, 0);
+    ctx.fill();
+  });
   const horn = paint(0xffd99b);
-  const pink = paint(0xec9a9e, .42);
+  const pink = new THREE.MeshPhysicalMaterial({
+    color: 0xd58c91, roughness: .40, clearcoat: .58, clearcoatRoughness: .37,
+  });
   const ink = paint(0x412538);
   const pupil = new THREE.MeshBasicMaterial({ color: 0x271735 });
   const glint = new THREE.MeshBasicMaterial({ color: 0xfffaed });
   const cow = new THREE.Group();
   parent.add(cow);
-  oval(cow, cocoa, 0, -.30, -.02, .54, .61, .39);
-  oval(cow, cream, -.09, -.24, .25, .35, .46, .18).rotation.z = -.20;
-  oval(cow, caramel, .28, -.57, .16, .24, .22, .23);
+  const torso = oval(cow, coat, 0, -.30, -.02, .516, .61, .43);
+  oval(cow, coat, .25, -.55, .07, .231, .246, .25);
   const head = new THREE.Group();
   head.position.set(0, .39, .045);
   cow.add(head);
-  oval(head, cocoa, 0, 0, 0, .47, .45, .36);
-  oval(head, cream, 0, 0, .13, .393, .392, .29);
-  oval(head, cream, -.045, .296, .254, .114, .124, .093).rotation.z = -.26;
-  oval(head, cream, .08, .28, .254, .086, .123, .093).rotation.z = .27;
-  oval(head, caramel, -.306, .10, .274, .138, .215, .081).rotation.z = .37;
-  oval(head, caramel, .323, .116, .274, .095, .126, .074).rotation.z = -.30;
-  oval(head, pink, 0, -.212, .355, .327, .185, .223);
-  oval(head, ink, 0, -.268, .55, .105, .023, .009);
+  const headShape = new THREE.SphereGeometry(1, 56, 38);
+  const vertices = headShape.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const vertical = vertices.getY(i);
+    vertices.setX(i, vertices.getX(i) * (1 + .11 * vertical));
+    const x = vertices.getX(i);
+    const z = vertices.getZ(i);
+    const jaw = Math.exp(-(x ** 2 * 4.5 + (vertical + .46) ** 2 * 6));
+    const socket = Math.exp(-((Math.abs(x) - .51) ** 2 * 31 + (vertical - .10) ** 2 * 25));
+    vertices.setZ(i, z * (1 - .24 * vertical) + Math.max(0, z) ** 3 * (.37 * jaw - .14 * socket));
+  }
+  headShape.computeVertexNormals();
+  const skull = mesh(head, headShape, face, 0, -.015, .038);
+  skull.scale.set(.485, .464, .371);
+  furTufts(skull, ({x, y, z}) => Math.abs(x) > .59 || y > .51 || z < -.10, 1480, .043);
+  furTufts(torso, ({x, z}) => Math.abs(x) > .65 || z < -.20, 870, .031);
+  const snout = oval(head, pink, 0, -.220, .436, .310, .157, .173);
+  oval(head, ink, .012, -.302, .552, .116, .019, .016).rotation.z = .04;
   const eyes = [];
   const ears = [];
   for (const side of [-1, 1]) {
-    oval(head, ink, side * .132, -.172, .548, .036, .023, .016).rotation.z = side * .27;
-    oval(head, pink, side * .329, -.067, .348, .065, .040, .014);
+    oval(head, ink, side * .135, -.177, .586, .049, .029, .014).rotation.z = side * .23;
+    oval(head, pink, side * .142, -.202, .590, .039, .010, .008);
+    for (let i = 0; i < 3; i++) {
+      oval(head, ink, side * (.166 + i * .031), -.242 - (i % 2) * .016, .553 - i * .019, .007, .006, .004);
+    }
     const eye = new THREE.Group();
-    eye.position.set(side * .219, .072, .381);
+    eye.position.set(side * .239, .065, .351);
     eye.rotation.y = side * .34;
     head.add(eye);
-    oval(eye, cream, 0, 0, 0, .108, .119, .056);
-    oval(eye, pupil, .016, .005, .046, .066, .087, .038);
-    oval(eye, glint, -.003, .036, .077, .022, .026, .012);
-    eyes.push(eye);
+    oval(eye, cocoa, 0, 0, 0, .109, .113, .044);
+    oval(eye, cream, 0, 0, .015, .097, .099, .044);
+    const gaze = new THREE.Group();
+    eye.add(gaze);
+    oval(gaze, paint(0x814c33, .24), 0, -.010, .048, .073, .083, .021);
+    oval(gaze, pupil, .004, -.007, .063, .053, .071, .018);
+    oval(gaze, glint, -.017, .026, .077, .017, .018, .008);
+    oval(gaze, glint, .029, -.030, .078, .008, .009, .004);
+    const brow = oval(head, cocoa, side * .235, .205, .351, .104, .023, .034);
+    brow.rotation.z = side * -.15;
+    eyes.push({ eye, gaze, brow });
 
     const ear = new THREE.Group();
     ear.position.set(side * .394, .215, -.015);
     head.add(ear);
-    oval(ear, cocoa, side * .207, 0, 0, .264, .104, .104);
-    oval(ear, pink, side * .222, .006, .071, .172, .058, .045);
+    oval(ear, cocoa, side * .186, -.019, -.009, .248, .123, .103);
+    oval(ear, pink, side * .190, -.021, .066, .171, .073, .044);
+    oval(ear, cocoa, side * .106, -.031, .090, .077, .039, .034);
     ears.push(ear);
 
     const smallHorn = mesh(head, new THREE.CapsuleGeometry(.061, .155, 5, 12),
@@ -61,6 +107,8 @@ function makeCow(parent, parts, helmet = false) {
     mesh(head, new THREE.SphereGeometry(1, 32, 18, 0, turn, 0, Math.PI * .525), teal, 0, .295, -.034)
       .scale.set(.488, .284, .398);
     oval(head, teal, 0, .308, .281, .439, .042, .216);
+    oval(head, paint(0xd1ded1, .32), 0, .318, .290, .440, .013, .213);
+    oval(head, paint(0x315a65, .24), 0, .336, .287, .407, .021, .229);
     oval(head, badge, 0, .412, .33, .096, .047, .016);
     for (const side of [-1, 1]) {
       const strap = oval(head, ink, 0, 0, 0, 1, 1, 1);
@@ -72,21 +120,32 @@ function makeCow(parent, parts, helmet = false) {
     tie.rotation.z = .18;
   }
 
-  const forelegs = [-1, 1].map(() => ({
-    arm: oval(cow, cocoa, 0, 0, 0, 1, 1, 1),
-    hoof: oval(cow, ink, 0, 0, 0, .132, .086, .136),
-  }));
+  const forelegs = [-1, 1].map(() => {
+    const hoof = new THREE.Group();
+    cow.add(hoof);
+    for (const x of [-.049, .049]) oval(hoof, ink, x, 0, 0, .066, .077, .125);
+    return { hoof, arm: arm(cow, cocoa) };
+  });
 
   function reach(index, shoulder, target) {
     const { arm, hoof } = forelegs[index];
-    pointLimb(arm, shoulder, target, .105);
+    poseArm(arm, shoulder, target, index ? .064 : -.064, .113);
     hoof.position.copy(target);
+    hoof.rotation.z = (target.y - shoulder.y) * (index ? -.32 : .32);
   }
 
-  function expression(seconds, pitch, yaw, earLift = 0) {
-    head.rotation.set(pitch, yaw, Math.sin(seconds * turn / cycle) * .028);
+  function expression(seconds, pitch, yaw, earLift = 0, stress = 0) {
+    const movement = Math.sin(seconds * turn / cycle);
+    head.rotation.set(pitch, yaw, movement * .028 + .05 * stress * Math.sin(seconds * 19));
+    torso.scale.y = .61 + movement * .014;
+    snout.scale.y = .157 + .006 * Math.sin(seconds * 3.8) + .012 * stress;
     const blink = Math.max(0, 1 - Math.abs(seconds % cycle - 1.56) / .116);
-    for (const eye of eyes) eye.scale.y = 1 - .94 * blink;
+    for (const [index, { eye, gaze, brow }] of eyes.entries()) {
+      eye.scale.y = (1 - .94 * blink) * (1 + .17 * stress);
+      gaze.position.x = .014 * Math.sin(seconds * 2.62 + .7);
+      gaze.position.y = -.008 * Math.sin(seconds * 3.1) - .008 * stress;
+      brow.rotation.z = (index ? -1 : 1) * (.14 + .26 * stress);
+    }
     for (const [index, ear] of ears.entries()) {
       ear.rotation.z = (index ? 1 : -1) * (.17 + earLift + .08 * Math.sin(seconds * turn / cycle));
     }
@@ -96,7 +155,7 @@ function makeCow(parent, parts, helmet = false) {
 }
 
 export function createCommuteScene(canvas) {
-  const { scene, resize, render } = createMascotStage(canvas, 1.65);
+  const { scene, resize, render } = createMascotStage(canvas, 1.65, true);
   lightScene(scene, 0xffedac);
   const parts = modelParts();
   const { oval, profile, box, cylinder, pointLimb } = parts;
@@ -107,6 +166,7 @@ export function createCommuteScene(canvas) {
   const shadow = new THREE.MeshBasicMaterial({ color: 0x354d55, transparent: true, opacity: .30 });
   oval(scene, shadow, 0, -1.645, .08, 1.68, .01, .34);
 
+  contactShadow(scene, 0, -1.638, .11, 3.66, .85);
   const roadMarkers = Array.from({ length: 5 }, () => box(scene, warm, 0, -1.632, .63, .30, .012, .095));
   const blocks = [];
   for (const [index, color] of [0x75a49d, 0x97c0a6, 0x8cb0b4, 0x81a39f, 0x9bbcc3].entries()) {
@@ -123,11 +183,13 @@ export function createCommuteScene(canvas) {
 
   const bike = new THREE.Group();
   scene.add(bike);
-  const cherry = paint(0xd84a44, .30);
+  const cherry = new THREE.MeshPhysicalMaterial({
+    color: 0xb82c34, roughness: .29, metalness: .33, clearcoat: .88, clearcoatRoughness: .26,
+  });
   const brick = paint(0xab332e, .34);
   const tire = paint(0x242b37);
   const metal = paint(0xb4ced1, .28);
-  const seat = paint(0x3e2b3b);
+  const seat = texturedPaint('#392a33', null, 'fabric', .63);
   const lamp = new THREE.MeshStandardMaterial({ color: 0xffecd0, emissive: 0xffaf65, emissiveIntensity: .20 });
 
   const wheels = [-1.15, 1.18].map((x) => {
@@ -169,6 +231,11 @@ export function createCommuteScene(canvas) {
   profile(bike, cherry, body, 0, 0, 0, .43, .065);
   box(bike, tire, .10, -.918, .04, .88, .075, .50, .04);
   oval(bike, brick, -1.06, -.738, .234, .48, .133, .054);
+  oval(bike, metal, -1.041, -.941, .235, .414, .04, .019).rotation.z = -.02;
+  oval(bike, seat, -1.14, -1.031, .222, .393, .055, .077).rotation.z = -.15;
+  oval(bike, metal, -1.17, -1.063, .258, .285, .026, .041).rotation.z = -.15;
+  oval(bike, pearl, 1.088, -.115, .191, .048, .206, .046).rotation.z = -.21;
+  oval(bike, paint(0xf49d4f, .22), .92, -.165, .247, .046, .087, .014).rotation.z = -.21;
   oval(bike, seat, -.87, -.442, 0, .544, .115, .272).rotation.z = -.05;
   oval(bike, pearl, -1.545, -.674, .08, .101, .043, .208);
   oval(bike, cherry, 1.18, -.847, 0, .394, .126, .209);
@@ -240,27 +307,30 @@ export function createCommuteScene(canvas) {
     fairing.rotation.y = riding ? .04 * Math.sin(rhythm * 2) : 0;
     lamp.emissiveIntensity = riding ? .47 : .25;
     scarf.rotation.z = riding ? .16 + .24 * Math.sin(rhythm * 4) : -.30;
-    rider.expression(riding ? seconds : .22, riding ? .042 * Math.sin(rhythm * 2) : -.025, .08);
+    bike.rotation.y = riding ? .045 * Math.sin(rhythm) : -.038 * arrival;
+    rider.expression(riding ? seconds : .22,
+      riding ? .05 * Math.sin(rhythm * 2) + .028 * Math.sin(rhythm * 5) : -.025,
+      riding ? .08 + .16 * Math.sin(rhythm) : .08, riding ? .10 : .02);
     finish.visible = done;
     finish.scale.setScalar(Math.min(1, arrival * 1.50));
     finish.rotation.y = .36 * (1 - arrival);
-    render();
+    render(seconds);
   }
 
   return { resize, draw };
 }
 
-export function createWorkScene(canvas) {
-  const { scene, resize, render } = createMascotStage(canvas, -1.6);
+export function createWorkScene(canvas, readCycle) {
+  const { scene, resize, render } = createMascotStage(canvas, -1.6, true);
   lightScene(scene, 0xf6b9ff);
   const parts = modelParts();
   const { oval, box, cylinder } = parts;
   floor(scene, parts, 0xae85bc, 0x76558d, 1.04);
-  const wood = paint(0xe8a972);
+  const wood = texturedPaint('#d39560', null, 'wood', .48);
   const edge = paint(0xa4594f);
-  const lilac = paint(0x785d92);
+  const lilac = texturedPaint('#795c95', null, 'fabric');
   const dark = paint(0x352a49);
-  const silver = paint(0xb0bdd8, .34);
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xa9b9cb, metalness: .38, roughness: .28, clearcoat: .32 });
   const light = paint(0xe4e4fa, .37);
   const ivory = paint(0xffe9d0);
   const coral = paint(0xde736c, .32);
@@ -280,6 +350,7 @@ export function createWorkScene(canvas) {
   worker.cow.rotation.y = .245;
   worker.cow.scale.setScalar(.96);
 
+  contactShadow(scene, 0, -1.652, .24, 3.52, 1.63);
   for (const x of [-1.38, 1.38]) {
     box(scene, lilac, x, -1.16, .40, .17, .92, .65, .07);
   }
@@ -289,7 +360,7 @@ export function createWorkScene(canvas) {
     box(scene, paint(0xe0a371), 0, -.534, z, 2.98, .007, .012, .006);
   }
   const laptop = new THREE.Group();
-  laptop.position.set(.535, -.51, .45);
+  laptop.position.set(.46, -.51, .37);
   laptop.rotation.y = .62;
   scene.add(laptop);
   box(laptop, silver, 0, 0, .01, 1.20, .071, .83, .055);
@@ -343,24 +414,146 @@ export function createWorkScene(canvas) {
   const long = oval(doneMark, ivory, .038, .015, .082, .031, .119, .018);
   long.rotation.z = -.64;
 
+  const ember = new THREE.MeshBasicMaterial({ color: 0xffa34b });
+  const flameSkin = new THREE.MeshStandardMaterial({
+    color: 0xd94128, emissive: 0xd43b17, emissiveIntensity: .9, roughness: .68,
+  });
+  const flameCore = new THREE.MeshBasicMaterial({ color: 0xffcc62 });
+  const flameShape = new THREE.SphereGeometry(1, 24, 19);
+  const points = flameShape.attributes.position;
+  for (let i = 0; i < points.count; i++) {
+    const y = points.getY(i);
+    const tip = (y + 1) / 2;
+    points.setX(i, points.getX(i) * (1.04 - .55 * tip) + .44 * tip ** 3);
+    points.setZ(i, points.getZ(i) * (1 - .48 * tip));
+  }
+  flameShape.computeVertexNormals();
+  const fireEffect = new THREE.Group();
+  scene.add(fireEffect);
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 128;
+  const glowContext = glowCanvas.getContext('2d');
+  const gradient = glowContext.createRadialGradient(64, 69, 3, 64, 64, 61);
+  gradient.addColorStop(0, '#ffa345cb');
+  gradient.addColorStop(.38, '#e4492685');
+  gradient.addColorStop(1, '#df431a00');
+  glowContext.fillStyle = gradient;
+  glowContext.fillRect(0, 0, 128, 128);
+  const glowTexture = new THREE.CanvasTexture(glowCanvas);
+  glowTexture.colorSpace = THREE.SRGBColorSpace;
+  const glowPaint = new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 1.68), glowPaint);
+  glow.position.set(-.49, 1.08, -.54);
+  fireEffect.add(glow);
+  const flamePositions = [-1.31, -1.12, -.91, -.64, -.38, -.13, .13, .36];
+  const flames = flamePositions.map((x, i) => {
+    const plume = new THREE.Group();
+    plume.position.set(x, .71, -.34 + .07 * Math.cos(i));
+    plume.add(new THREE.Mesh(flameShape, flameSkin));
+    const core = new THREE.Mesh(flameShape, flameCore);
+    core.position.set(.035, -.27, .68);
+    core.scale.set(.56, .59, .55);
+    plume.add(core);
+    const lick = new THREE.Mesh(flameShape, flameSkin);
+    lick.position.set(i % 2 ? -.53 : .49, -.50, .24);
+    lick.scale.set(.65, .63, .58);
+    lick.rotation.z = i % 2 ? -.28 : .23;
+    plume.add(lick);
+    fireEffect.add(plume);
+    return plume;
+  });
+  const embers = Array.from({ length: 18 }, () => oval(fireEffect, ember, 0, 0, 0, 1, 1, 1));
+  const metal = new THREE.MeshPhysicalMaterial({
+    color: 0xdfa747, roughness: .29, metalness: .52, clearcoat: .36, emissive: 0x3c210b,
+  });
+  const mint = texturedPaint('#9fc289', (ctx) => {
+    ctx.lineWidth = .045;
+    ctx.strokeStyle = '#507b5c';
+    ctx.strokeRect(.055, .075, .89, .85);
+    ctx.beginPath();
+    ctx.ellipse(.50, .50, .19, .26, 0, 0, turn);
+    ctx.stroke();
+    ctx.fillStyle = '#739e6e';
+    ctx.fillRect(.12, .3, .15, .1);
+    ctx.fillRect(.74, .6, .14, .1);
+  }, 'fabric');
+  const rain = Array.from({ length: 20 }, (_, i) => {
+    const piece = new THREE.Group();
+    scene.add(piece);
+    if (i % 3 === 0) {
+      box(piece, mint, 0, 0, 0, .297, .144, .009, .013);
+    } else {
+      const coin = cylinder(piece, metal, 0, 0, 0, .092, .092, .035);
+      coin.rotation.x = Math.PI / 2;
+      for (const side of [-1, 1]) {
+        oval(piece, ember, 0, 0, .016 * side, .069, .068, .008);
+        box(piece, metal, 0, 0, .025 * side, .024, .071, .006, .006);
+      }
+    }
+    return piece;
+  });
+  const heatLight = new THREE.DirectionalLight(0xff6e35, 0);
+  heatLight.position.set(-1.2, 2, 1);
+  scene.add(heatLight);
+
+  function workEffects(seconds, active) {
+    const clock = (readCycle?.() ?? seconds % 60) || 0;
+    const burning = active && clock >= 30 && clock < 40;
+    const paid = active && clock >= 40;
+    const cooling = paid ? Math.max(0, 1 - (clock - 40) / 20) : 0;
+    const heat = burning ? Math.min(1, .42 + (clock - 30) * .94) : cooling;
+    heatLight.intensity = 2.20 * heat;
+    glow.visible = heat > .02;
+    glowPaint.opacity = heat * (.67 + .10 * Math.sin(seconds * 12));
+    glow.scale.set(1, .64 + .36 * heat, 1);
+    for (const [i, flame] of flames.entries()) {
+      flame.visible = heat > .02;
+      const pulse = .66 * Math.sin(seconds * 13 + i * 1.59) + .34 * Math.sin(seconds * 7.5 + i);
+      const reach = (.22 + .29 * (1 - Math.abs(i - 3) / 5) + .12 * pulse) * heat;
+      flame.position.y = .55 + reach * .52;
+      flame.scale.set((.115 + .040 * pulse) * (.3 + .7 * heat), reach, (.12 + .03 * pulse) * heat);
+      flame.rotation.z = .21 * Math.sin(seconds * 8.1 + i);
+    }
+    for (const [i, spark] of embers.entries()) {
+      const age = (seconds * (.72 + i % 3 * .12) + i * .163) % 1;
+      spark.visible = heat > .10;
+      spark.position.set(-.56 + Math.sin(i * 5.3 + age) * (.68 + .44 * age),
+        .78 + age * 1.13, -.25 + i % 4 * .18);
+      spark.scale.setScalar((.018 + i % 3 * .012) * (1 - age) * heat);
+    }
+    for (const [i, piece] of rain.entries()) {
+      const age = (seconds * (.68 + i % 4 * .055) + i * .117) % 1;
+      piece.visible = paid;
+      piece.position.set((i % 7 - 3) * .49 + .23 * Math.sin(age * turn + i), 1.94 - 3.36 * age,
+        -.38 + (i % 4) * .30);
+      piece.rotation.set(.31 + .48 * Math.sin(age * 9 + i), age * turn * 1.5 + i, i * .76 + age * 3);
+      piece.scale.setScalar(paid ? Math.min(1, age * 18, (1 - age) * 13) : 0);
+    }
+    return { heat, paid };
+  }
+
   function draw(state, seconds) {
     const working = state === 'running' || state === 'paused';
     const done = state === 'done';
     const beat = seconds * turn / cycle;
     const finished = done ? THREE.MathUtils.smoothstep(seconds, .22, 1.18) : 0;
-    const leftTap = working ? Math.max(0, Math.sin(beat * 6)) * .122 : 0;
-    const rightTap = working ? Math.max(0, -Math.sin(beat * 6)) * .114 : 0;
+    const { heat, paid } = workEffects(seconds, working);
+    const tapping = beat * 6 + .23 * Math.sin(beat * 2);
+    const leftTap = working ? Math.max(0, Math.sin(tapping)) * (.10 + .09 * heat) : 0;
+    const rightTap = working ? Math.max(0, Math.sin(tapping + 2.7)) * (.103 + .08 * heat) : 0;
     worker.expression(working ? seconds : .24,
-      working ? .15 + .052 * Math.sin(beat * 2) : -.05 - .12 * finished,
-      working ? .32 + .075 * Math.sin(beat) : .14 - .18 * finished, finished * .16);
+      working ? .16 + .075 * Math.sin(beat * 2) + .10 * heat - (paid ? .14 : 0) : -.05 - .12 * finished,
+      working ? .32 + .10 * Math.sin(beat) - .20 * heat : .14 - .18 * finished,
+      finished * .16 + .12 * heat, heat);
+
     hoofLeft.copy(keyLeft);
-    hoofLeft.x -= .43 * finished;
+    hoofLeft.x += .037 * Math.sin(tapping) * Number(working) - .43 * finished;
     hoofLeft.y += leftTap + .08 * finished;
     hoofLeft.z -= .16 * finished;
     hoofRight.copy(keyRight);
     hoofRight.x -= .12 * finished;
     hoofRight.y += rightTap + .38 * finished;
-    hoofRight.z -= .17 * finished;
+    hoofRight.z += .05 * Math.cos(tapping + 2) * Number(working) - .17 * finished;
     worker.reach(0, leftShoulder, hoofLeft);
     worker.reach(1, rightShoulder, hoofRight);
     lid.rotation.x = .24 - 1.78 * finished;
@@ -373,8 +566,17 @@ export function createWorkScene(canvas) {
     doneMark.visible = done;
     doneMark.scale.setScalar(finished);
     doneMark.rotation.z = -.18 * (1 - finished);
-    render();
+    render(seconds);
   }
 
-  return { resize, draw };
+  return {
+    resize, draw,
+    drawFire(seconds) {
+      workEffects(seconds, true);
+      const hidden = scene.children.filter((object) => object !== fireEffect && !object.isLight && object.visible);
+      for (const object of hidden) object.visible = false;
+      render(seconds);
+      for (const object of hidden) object.visible = true;
+    },
+  };
 }
