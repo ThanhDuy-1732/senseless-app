@@ -39,7 +39,7 @@
     </nav>
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Cảm xúc nhân vật<span>.</span></h1>
-      <p>Chọn bạn diễn và cảm xúc. Mỗi 30 giây, bạn diễn sẽ đổi sang một hành động ngẫu nhiên.</p>
+      <p>Chọn nhân vật và cảm xúc. Cứ 30 giây, nhân vật sẽ đổi sang một trong 10 việc và giữ nguyên cảm xúc bạn chọn.</p>
     </section>
     <div class="workspace">
       <section class="stage emotion-stage" id="stage" data-activity="emotion" data-state="ready" aria-label="Sân khấu hoạt họa nhân vật">
@@ -57,8 +57,8 @@
       </section>
       <section class="timer-panel" aria-labelledby="timer-title">
         <h2 id="timer-title"><span class="clock-icon" aria-hidden="true"></span> Thời gian biểu diễn</h2>
-        <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">02<span>:</span>00</div>
-        <progress id="progress" value="0" max="120000" aria-label="Tiến độ biểu diễn"></progress>
+        <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">05<span>:</span>00</div>
+        <progress id="progress" value="0" max="300000" aria-label="Tiến độ biểu diễn"></progress>
         <div class="emotion-options">
           <label for="animal">Nhân vật
             <select class="button" id="animal">
@@ -84,8 +84,8 @@
           <p id="duration-label">Thời lượng</p>
           <div class="presets">
             <button class="preset button" type="button" data-seconds="60" aria-pressed="false">1 phút</button>
-            <button class="preset button" type="button" data-seconds="120" aria-pressed="true">2 phút</button>
-            <button class="preset button" type="button" data-seconds="180" aria-pressed="false">3 phút</button>
+            <button class="preset button" type="button" data-seconds="120" aria-pressed="false">2 phút</button>
+            <button class="preset button" type="button" data-seconds="300" aria-pressed="true">5 phút</button>
             <button class="preset button custom" id="custom" type="button" aria-pressed="false">Tùy chỉnh</button>
           </div>
         </div>

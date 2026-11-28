@@ -1,11 +1,12 @@
 import { mountMascot } from './mascot.mjs';
 import { createEmotionScene } from './emotion-scene.mjs';
+import { emotionActions } from './emotion-tasks.mjs';
 
 const stage = document.querySelector('#stage');
 const animal = document.querySelector('#animal');
 const emotion = document.querySelector('#emotion');
 const speech = document.querySelector('#speech');
-const actions = ['Nhún người', 'Ngoảnh đầu', 'Nghiêng người'];
+const remaining = [];
 let slot = -1;
 let action = -1;
 
@@ -28,16 +29,19 @@ function updatePerformance() {
   animal.disabled = emotion.disabled = active;
   if (state === 'ready' || state === 'done') {
     slot = action = -1;
+    remaining.length = 0;
     return;
   }
   const nextSlot = Number(emotionSlot);
   if (nextSlot !== slot) {
-    const choices = actions.filter((_, index) => index !== action);
-    action = actions.indexOf(choices[Math.floor(Math.random() * choices.length)]);
+    if (!remaining.length) remaining.push(...emotionActions.keys());
+    const choices = remaining.filter((index) => index !== action);
+    action = choices[Math.floor(Math.random() * choices.length)];
+    remaining.splice(remaining.indexOf(action), 1);
     slot = nextSlot;
-    stage.style.setProperty('--emotion-row', `${(action + 1) * 25}%`);
+    stage.style.setProperty('--emotion-row', `${100 * (action + 1) / (emotionActions.length + 1)}%`);
   }
-  if (state === 'running' && speech.textContent !== actions[action]) speech.textContent = actions[action];
+  if (state === 'running' && speech.textContent !== emotionActions[action]) speech.textContent = emotionActions[action];
 }
 
 for (const select of [animal, emotion]) select.addEventListener('change', updateSelection);
@@ -46,4 +50,5 @@ new MutationObserver(updatePerformance).observe(stage, {
   attributeFilter: ['data-state', 'data-emotion-slot'],
 });
 updateSelection();
+stage.style.setProperty('--emotion-rows', emotionActions.length + 2);
 updatePerformance();

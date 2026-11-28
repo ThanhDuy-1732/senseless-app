@@ -1,6 +1,7 @@
 import * as THREE from './assets/three-r187.min.mjs';
 import { createMascotStage } from './mascot.mjs';
 import { contactShadow, floor, lightScene, modelParts, paint, texturedPaint, turn, vector } from './scene-parts.mjs';
+import { createEmotionTasks } from './emotion-tasks.mjs';
 
 export const animals = ['cat', 'dog', 'cow', 'snake', 'chicken'];
 export const emotions = {
@@ -20,6 +21,7 @@ const designs = {
   snake: { coat: '#6fa56b', accent: '#367a65', iris: 0x997544, head: [0, .36, .19], face: [.74, .43, .58], eye: [.38, .111, .474], mouth: [-.135, .731] },
   chicken: { coat: '#ffe5af', accent: '#cd5351', iris: 0x805034, head: [0, .28, .16], face: [.53, .53, .47], eye: [.235, .064, .416], mouth: [-.181, .733] },
 };
+const reach = { cat: .46, dog: .78, cow: .46, chicken: .36 };
 
 function group(parent, x, y, z) {
   const part = new THREE.Group();
@@ -61,7 +63,7 @@ function tube(path, radius, rings = 26) {
   return geometry;
 }
 
-function makeAnimal(parent, kind, { oval, mesh, profile }) {
+function makeAnimal(parent, kind, { oval, mesh, profile, arm }) {
   const design = designs[kind];
   const coat = texturedPaint(design.coat, null, 'fabric');
   const accent = texturedPaint(design.accent, null, 'fabric');
@@ -74,6 +76,7 @@ function makeAnimal(parent, kind, { oval, mesh, profile }) {
   const limbs = [];
   const ears = [];
   const tail = group(body, 0, -.86, -.22);
+  let workingTail;
   oval(head, coat, 0, 0, 0, ...design.face);
 
   if (kind === 'snake') {
@@ -93,6 +96,11 @@ function makeAnimal(parent, kind, { oval, mesh, profile }) {
       const radius = .98 * (1 - t) + .10;
       return vector(Math.cos(angle) * radius, -1.44 + 1.63 * t ** 3.6, Math.sin(angle) * radius * .76);
     }, (t) => Math.min(.20 + .065 * t, .018 + t * 2.2), 62), coilPaint, 0, 0, 0);
+    workingTail = {
+      root: vector(-.56, -1.40, .14),
+      coil: arm(body, coilPaint),
+      tip: oval(body, coat, 0, 0, 0, .077, .075, .080),
+    };
     oval(head, ivory, 0, -.148, .28, .59, .25, .44);
     oval(head, accent, -.35, .30, .02, .145, .027, .105).rotation.z = .33;
     oval(head, accent, .26, .35, -.02, .098, .026, .082).rotation.z = -.3;
@@ -266,7 +274,7 @@ function makeAnimal(parent, kind, { oval, mesh, profile }) {
     }
     return [emotion, mouth];
   }));
-  return { body, head, tail, limbs, ears, eyes, mouths };
+  return { body, head, tail, limbs, ears, eyes, mouths, workingTail };
 }
 
 export function createEmotionScene(canvas) {
@@ -274,50 +282,66 @@ export function createEmotionScene(canvas) {
   const parts = modelParts();
   lightScene(scene, 0xe5c8ff);
   floor(scene, parts, 0x91627a, 0x583747);
-  const shadow = contactShadow(scene, 0, -1.648, .01, 2.65, 1.63, .67);
+  contactShadow(scene, 0, -1.648, .01, 2.65, 1.63, .67);
   const actors = Object.fromEntries(animals.map((animal) => [animal, makeAnimal(scene, animal, parts)]));
+  const tasks = createEmotionTasks(scene, parts);
+  const hands = [vector(0, 0, 0), vector(0, 0, 0)];
+  const mouth = vector(0, 0, 0);
+  const direction = vector(0, 0, 0);
+  const down = vector(0, -1, 0);
 
   function draw(state, seconds, animal, emotion, action) {
     for (const [kind, actor] of Object.entries(actors)) actor.body.visible = kind === animal;
-    const { body, head, tail, limbs, ears, eyes, mouths } = actors[animal];
+    const { body, head, tail, limbs, ears, eyes, mouths, workingTail } = actors[animal];
     const face = emotions[emotion];
-    const phase = seconds * turn / emotionCycle;
+    const phase = seconds % emotionCycle * turn / emotionCycle;
     const wave = Math.sin(phase);
     const pulse = (1 - Math.cos(phase * 2)) / 2;
-    const active = state === 'running' || state === 'paused';
-    const bounce = active && action === 0 ? face.energy * pulse : 0;
-    const look = active && action === 1 ? wave : 0;
-    const lean = active && action === 2 ? wave : 0;
+    const active = action >= 0 && (state === 'running' || state === 'paused');
+    const movement = active ? wave * face.energy : 0;
     const shiver = active && emotion === 'fear' ? .035 * Math.sin(phase * 10) : 0;
     const bow = state === 'done' ? Math.sin(Math.min(seconds / 1.7, 1) * Math.PI) : 0;
     const blink = active ? Math.max(0, 1 - Math.abs(seconds % emotionCycle - 1.89) / .15) : 0;
 
-    shadow.material.opacity = .67 - bounce * .40;
-    body.position.set(lean * .16 + shiver, bounce * (animal === 'snake' ? .09 : .33), 0);
-    body.rotation.set(bow * .24, look * .20 + (animal === 'dog' ? -.18 : 0), -lean * .16 + shiver);
-    body.scale.set(1 + bounce * .04, 1 - bounce * .08, 1);
-    head.rotation.set(face.pitch + look * .06 - bounce * .15 + bow * .37,
-      look * .43 + (emotion === 'disgust' ? .25 : 0), lean * .22);
-    tail.rotation.y = (look + lean) * .32 + bounce * .25;
-    tail.rotation.z = bounce * .31 - lean * .28;
+    body.position.x = movement * .055 + shiver;
+    body.rotation.set(bow * .24, movement * .07 + (animal === 'dog' ? -.18 : 0), -movement * .055 + shiver);
+    head.rotation.set(face.pitch + (active ? .075 : 0) + movement * .063 + bow * .37,
+      movement * .11 + (emotion === 'disgust' ? .25 : 0), movement * .08);
+    tail.rotation.y = movement * .26;
+    tail.rotation.z = movement * .12;
+    const [mouthY, mouthZ] = designs[animal].mouth;
+    head.localToWorld(mouth.set(0, mouthY, mouthZ));
+    tasks.draw(active ? action : -1, phase, ...hands, mouth);
     for (const [index, limb] of limbs.entries()) {
-      const side = index ? 1 : -1;
-      limb.rotation.x = -bounce * .56 - bow * .28;
-      limb.rotation.z = side * (bounce * .49 + Math.max(0, side * lean) * .87);
+      if (active) {
+        body.worldToLocal(direction.copy(hands[index])).sub(limb.position);
+        limb.scale.y = Math.min(1.68, direction.length() / reach[animal]);
+        limb.quaternion.setFromUnitVectors(down, direction.normalize());
+      } else {
+        limb.rotation.set(-bow * .28, 0, 0);
+        limb.scale.y = 1;
+      }
+    }
+    if (workingTail) {
+      workingTail.coil.visible = workingTail.tip.visible = active;
+      if (active) {
+        body.worldToLocal(workingTail.tip.position.copy(hands[1]));
+        parts.poseArm(workingTail.coil, workingTail.root, workingTail.tip.position, -.26, .078);
+      }
     }
     for (const [index, ear] of ears.entries()) {
       const side = index ? 1 : -1;
-      ear.rotation.z = side * ((animal === 'cat' ? -.25 : 0) + bounce * .21 + lean * .22);
-      ear.rotation.x = (emotion === 'sadness' || emotion === 'fear' ? -.23 : 0) + look * .19;
+      ear.rotation.z = side * ((animal === 'cat' ? -.25 : 0) + movement * .18);
+      ear.rotation.x = (emotion === 'sadness' || emotion === 'fear' ? -.23 : 0) + movement * .14;
     }
     for (const { eye, gaze, brow, tear, side } of eyes) {
       eye.scale.y = face.eyes * (1 - .91 * blink) * (emotion === 'disgust' && side === 1 ? .59 : 1);
-      gaze.position.x = look * .029;
-      gaze.position.y = emotion === 'sadness' ? -.023 : .004 * pulse;
+      gaze.position.x = movement * .029;
+      gaze.position.y = active || emotion === 'sadness' ? -.023 : .004 * pulse;
       brow.position.y = designs[animal].eye[1] + .177 + face.eyes * .048;
       brow.rotation.z = -side * face.brow;
       tear.visible = emotion === 'sadness';
-      tear.position.y = -.140 - bounce * .135;
+      tear.position.y = -.140 - (active ? pulse * .065 : 0);
     }
     for (const [name, mouth] of Object.entries(mouths)) mouth.visible = name === emotion;
     render();

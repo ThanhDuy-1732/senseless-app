@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '23';
+const cacheName = cachePrefix + '24';
 const pages = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const appShell = [
   './frame-stage.mjs',
   './emotion.mjs',
   './emotion-scene.mjs',
+  './emotion-tasks.mjs',
   './tooth-scene.mjs',
   './laundry-scene.mjs',
   './face-mask-scene.mjs',

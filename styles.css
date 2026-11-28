@@ -418,11 +418,11 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-cycle: 2.5s;
 }
 .emotion-stage[data-state] .scene-fallback {
-  background-size: 1400% 500%;
+  background-size: 1400% calc(var(--emotion-rows, 12) * 100%);
   background-position: 0 0;
 }
 .emotion-stage:is([data-state="running"], [data-state="paused"]) .scene-fallback {
-  background-position-y: var(--emotion-row, 25%);
+  background-position-y: var(--emotion-row, 0%);
   animation-name: emotion-frames;
   animation-timing-function: steps(14, jump-none);
 }
