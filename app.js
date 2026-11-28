@@ -347,8 +347,11 @@ install.addEventListener('click', async () => {
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js')
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => { byId('offline').hidden = false; })
-    .catch(() => {});
+  import('./pwa.mjs').then(({ registerAppWorker }) => {
+    const applyUpdate = registerAppWorker(() => state === 'ready' && !durationDialog.open);
+    new MutationObserver(applyUpdate).observe(stage, {
+      attributes: true, attributeFilter: ['data-state'],
+    });
+    durationDialog.addEventListener('close', applyUpdate);
+  }).catch(() => {});
 }

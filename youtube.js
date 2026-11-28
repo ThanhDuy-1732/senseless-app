@@ -51,5 +51,8 @@ form.addEventListener('submit', (event) => {
 });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  import('./pwa.mjs').then(({ registerAppWorker }) => {
+    const applyUpdate = registerAppWorker(() => player.hidden && !input.value.trim());
+    input.addEventListener('input', applyUpdate);
+  }).catch(() => {});
 }
