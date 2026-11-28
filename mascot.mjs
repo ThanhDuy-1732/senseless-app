@@ -38,7 +38,9 @@ export function createMascotStage(canvas, cameraX, studio = false) {
   function render(seconds = 0) {
     if (studio) {
       if (!framed) {
+        const narrow = (canvas.clientWidth || canvas.width) < 470;
         scene.traverse((object) => {
+          if (narrow && object.isLight && object.castShadow) object.shadow.mapSize.set(768, 768);
           if (object.isMesh && object.material.isMeshStandardMaterial &&
               !object.material.transparent && !object.userData.skipShadow) {
             object.castShadow = true;
@@ -62,9 +64,9 @@ export function mountMascot(createScene) {
   const stage = document.querySelector('#stage');
   const canvas = stage.querySelector('.mascot-canvas');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  // Keep the rendered 3D frames visible when WebGL 2 is unavailable.
-  if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) return;
-  const scene = createScene(canvas);
+  const webgl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+  if (!webgl && !stage.hasAttribute('data-frame-fallback')) return;
+  let scene = webgl ? createScene(canvas) : null;
   let frame = 0;
   let started = performance.now();
   let offset = 0;
@@ -73,11 +75,11 @@ export function mountMascot(createScene) {
 
   function paint(now) {
     frame = 0;
-    if (contextLost) return;
+    if (contextLost || !scene) return;
     const elapsed = offset + (now - started) / 1000;
     const stillPose = state === 'done' ? 1.8 : state === 'ready' ? .2 : 0;
-    scene.draw(state, reducedMotion.matches ? stillPose : state === 'paused' ? offset : elapsed);
-    if (!stage.dataset.renderer) stage.dataset.renderer = 'webgl';
+    const drew = scene.draw(state, reducedMotion.matches ? stillPose : state === 'paused' ? offset : elapsed);
+    if (drew !== false && !stage.dataset.renderer) stage.dataset.renderer = webgl ? 'webgl' : 'frames';
     if (!reducedMotion.matches && !document.hidden &&
         (state === 'running' || (state === 'done' && elapsed < 1.8) || (state === 'ready' && elapsed < .9))) {
       frame = requestAnimationFrame(paint);
@@ -91,7 +93,7 @@ export function mountMascot(createScene) {
 
   function resize() {
     const { clientWidth, clientHeight } = canvas;
-    if (!clientWidth || !clientHeight || contextLost) return;
+    if (!clientWidth || !clientHeight || contextLost || !scene) return;
     scene.resize(clientWidth, clientHeight, devicePixelRatio);
     repaint();
   }
@@ -116,6 +118,13 @@ export function mountMascot(createScene) {
     cancelAnimationFrame(frame);
     delete stage.dataset.renderer;
   });
-  resize();
+  if (webgl) {
+    resize();
+  } else {
+    import('./frame-stage.mjs').then(({ createFrameStage }) => {
+      scene = createFrameStage(canvas, stage, repaint);
+      resize();
+    }).catch(() => {});
+  }
   return repaint;
 }

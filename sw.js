@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '17';
+const cacheName = cachePrefix + '20';
 const pages = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const appShell = [
   './styles.css',
   './app.js',
   './mascot.mjs',
+  './frame-stage.mjs',
   './emotion.mjs',
   './emotion-scene.mjs',
   './tooth-scene.mjs',
@@ -74,7 +75,7 @@ const appShell = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(cacheName)
-    .then((cache) => cache.addAll(appShell))
+    .then((cache) => cache.addAll(appShell.map((url) => new Request(url, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 

@@ -74,7 +74,7 @@ function makeCat(parent, { oval, profile, mesh, arm, poseArm }) {
   headShape.computeVertexNormals();
   const skull = mesh(head, headShape, face, 0, .014, .049);
   skull.scale.set(.551, .463, .389);
-  furTufts(skull, ({x, y, z}) => Math.abs(x) > .58 || y > .44 || z < -.07, 2150, .067);
+  furTufts(skull, ({x, y, z}) => (Math.abs(x) > .60 && z < .69) || (y > .45 && z < .52) || z < -.07, 1800, .073);
   furTufts(body, ({x, y, z}) => Math.abs(x) > .60 || z < .33 || y > .30, 1150, .041);
   const cheeks = [];
   const ears = [];
@@ -146,7 +146,7 @@ function makeCat(parent, { oval, profile, mesh, arm, poseArm }) {
   const tail = mesh(cat, tailShape, apricot, .25, -.69, -.18);
 
   const paws = [-1, 1].map(() => ({
-    arm: arm(cat, coat),
+    arm: arm(cat, apricot),
     paw: new THREE.Group(),
   }));
 
@@ -216,6 +216,11 @@ function createTableScene(canvas, eating) {
   cylinder(scene, paint(eating ? 0xffdeac : 0x99c4bc), -.09, -.593, .70,
     eating ? .52 : .27, eating ? .52 : .27, .014);
 
+  const stool = paint(eating ? 0x967045 : 0x689296);
+  const cushion = texturedPaint(eating ? '#809a75' : '#d6ad6e', null, 'fabric', .83);
+  cylinder(scene, stool, -.18, -1.196, -.044, .072, .095, .93);
+  cylinder(scene, stool, -.18, -1.607, -.044, .34, .39, .065);
+  cylinder(scene, cushion, -.18, -.788, -.044, .47, .43, .116);
   const diner = makeCat(scene, parts);
   diner.cat.position.set(-.18, .40, .035);
   diner.cat.scale.setScalar(1.25);
@@ -302,16 +307,22 @@ function createTableScene(canvas, eating) {
     const chewing = active && eating
       ? THREE.MathUtils.smoothstep(phase, .84, 1.13) * (1 - THREE.MathUtils.smoothstep(phase, 2.4, 3.15)) : 0;
     const bite = (.46 + .41 * Math.cos(phase * 21)) * chewing;
-    const sip = !eating ? .11 * Math.sin(phase * 12) * lift : 0;
-    diner.expression(seconds, eating ? .08 * lift + .06 * bite - .13 * cheer : -.26 * lift - .12 * cheer + sip,
+    const sip = eating ? 0 : Math.sin(phase * 12) * lift;
+    const anticipation = THREE.MathUtils.smoothstep(phase, .05, .26)
+      * (1 - THREE.MathUtils.smoothstep(phase, .26, .70));
+    const reach = .069 * lift + .036 * bite;
+    diner.cat.position.set(-.18 - .042 * Math.sin(phase * 12) * chewing,
+      .40 - .073 * anticipation + .023 * bite + .06 * cheer, .035 + reach);
+    diner.cat.rotation.set(.12 * lift - .10 * cheer, .10 * lift, .050 * Math.sin(phase * 5.4) * (chewing + lift));
+    diner.expression(seconds, eating ? .09 * lift + .15 * bite - .19 * cheer : -.32 * lift - .16 * cheer + .083 * sip,
       -.04 + .10 * lift + .075 * Math.sin(phase * 2), .13 * cheer,
       !eating && lift > .83);
     diner.chew(eating ? bite + .28 * cheer : .17 * lift + .67 * cheer);
 
     food.position.set(-.09 + (eating ? -.06 : .133) * lift,
-      (eating ? -.408 : -.584) + (eating ? .98 : .806) * lift,
+      (eating ? -.408 : -.584) + (eating ? .96 : .807) * lift + .042 * bite - .018 * sip,
       .70 + (eating ? .075 : .25) * lift);
-    food.rotation.set((eating ? -.11 : -.70) * lift + sip, eating ? -.12 + .09 * lift : 0,
+    food.rotation.set((eating ? -.14 : -.83) * lift + .05 * sip, eating ? -.12 + .09 * lift : 0,
       eating ? .07 * lift + .035 * bite : -.14 * lift);
     food.scale.setScalar(eating ? 1 - .09 * chewing : 1);
     food.visible = !eating || !done;
@@ -427,18 +438,22 @@ export function createSleepScene(canvas) {
     const waking = state === 'done';
     const breath = Math.sin(seconds * turn / 3.6);
     const stretch = waking ? Math.sin(Math.PI * THREE.MathUtils.smoothstep(seconds, .25, 1.46)) : 0;
+    const tuckingIn = asleep ? 1 - THREE.MathUtils.smoothstep(seconds, .05, .75) : 0;
     const awake = waking ? THREE.MathUtils.smoothstep(seconds, .12, 1.08)
-      : state === 'ready' ? .28 : 0;
+      : state === 'ready' ? .28 : .28 * tuckingIn;
     sleeper.cat.position.set(-.43 - .12 * awake, -.20 + .45 * awake + (asleep ? breath * .035 : 0), .39);
-    sleeper.cat.rotation.z = 1.08 - .99 * awake - .08 * stretch;
+    sleeper.cat.rotation.y = .07 + .045 * breath * Number(asleep) - .19 * stretch;
+    sleeper.cat.rotation.z = 1.08 - .99 * awake - .11 * stretch;
     sleeper.expression(seconds, awake * -.09, -.10, .07 * awake, asleep || (waking && awake < .28));
     sleeper.chew(asleep ? .49 + .29 * breath : .22 * awake + .76 * stretch);
+    leftHoof.y = -.56 + .17 * stretch + .035 * breath * Number(asleep);
     sleeper.reach(0, leftShoulder, leftHoof);
     rightHoof.set(.38 + .16 * awake, -.51 + .61 * awake + .32 * stretch, .28);
     sleeper.reach(1, rightShoulder, rightHoof);
 
     blanket.position.y = -.32 + (asleep ? .031 * breath : -.08 * awake);
-    blanket.rotation.z = -.03 - .08 * awake;
+    blanket.rotation.z = -.03 - .08 * awake + .021 * breath * Number(asleep);
+    blanket.scale.y = 1 + .038 * breath * Number(asleep);
     light.emissiveIntensity = .20 + .65 * awake;
     for (const [index, dream] of dreams.entries()) {
       const age = (seconds / 3.6 + index / dreams.length) % 1;
@@ -485,6 +500,10 @@ export function createChantScene(canvas, beatSeconds) {
   box(scene, lacquer, 0, -.660, .37, 2.65, .11, 1.20, .080);
   box(scene, gold, 0, -.737, .957, 2.27, .026, .015, .009);
 
+  const stool = texturedPaint('#6d8b75', null, 'fabric');
+  cylinder(scene, rosewood, -.32, -1.201, -.091, .076, .099, .87);
+  cylinder(scene, rosewood, -.32, -1.607, -.091, .32, .36, .065);
+  cylinder(scene, stool, -.32, -.760, -.091, .46, .43, .114);
   const cat = makeCat(scene, parts);
   cat.cat.position.set(-.32, .40, .015);
   cat.cat.scale.setScalar(1.19);
@@ -498,7 +517,7 @@ export function createChantScene(canvas, beatSeconds) {
     const cover = box(book, paper, side * .246, .013, .047, .49, .48, .072, .034);
     cover.rotation.y = side * .14;
     for (let line = 0; line < 4; line++) {
-      box(cover, gold, side * .006, .125 - line * .077, .042, .29 - .022 * line, .012, .009);
+      box(cover, gold, side * .006, .125 - line * .077, .081, .29 - .022 * line, .012, .009);
     }
   }
 
@@ -533,8 +552,8 @@ export function createChantScene(canvas, beatSeconds) {
   }
   const lotusCenter = oval(lotus, gold, 0, .111, 0, .104, .073, .104);
   const shoulder = vector(.33, -.25, .14);
+  const leftShoulder = vector(-.33, -.25, .14);
   const grip = new THREE.Vector3();
-  cat.reach(0, vector(-.33, -.25, .14), cat.cat.worldToLocal(vector(-.53, -.36, .65)));
 
   function draw(state, seconds) {
     const active = state === 'running' || state === 'paused';
@@ -545,8 +564,11 @@ export function createChantScene(canvas, beatSeconds) {
       : .79;
     const rebound = active ? Math.sin(phase * 27) * Math.exp(-phase * 15) : 0;
     mallet.rotation.z = -Math.PI / 2 + lift * 1.06 + rebound * .19 - finished * .52;
-    mallet.position.y = -.12 - .18 * finished;
+    mallet.position.y = -.12 + .12 * lift - .062 * rebound - .16 * finished;
+    cat.cat.rotation.z = -.035 * lift + .039 * rebound;
+    cat.cat.position.y = .40 + .024 * lift - .036 * rebound;
     cat.reach(1, shoulder, cat.cat.worldToLocal(grip.copy(mallet.position)));
+    cat.reach(0, leftShoulder, cat.cat.worldToLocal(grip.set(-.54 - .04 * lift, -.36 + .035 * lift, .65)));
     cat.expression(seconds, .09 + .11 * lift + .08 * rebound + .18 * finished, .12 + .09 * lift);
     cat.chew(active ? .35 + .34 * lift : 0);
     lotusCenter.scale.y = .073 + .021 * finished;

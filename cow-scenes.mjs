@@ -61,7 +61,7 @@ function makeCow(parent, parts, helmet = false) {
   headShape.computeVertexNormals();
   const skull = mesh(head, headShape, face, 0, -.015, .038);
   skull.scale.set(.485, .464, .371);
-  furTufts(skull, ({x, y, z}) => Math.abs(x) > .59 || y > .51 || z < -.10, 1480, .043);
+  furTufts(skull, ({x, y, z}) => (Math.abs(x) > .59 && z < .53) || (y > .50 && z < .48) || z < -.10, 1480, .048);
   furTufts(torso, ({x, z}) => Math.abs(x) > .65 || z < -.20, 870, .031);
   const snout = oval(head, pink, 0, -.220, .436, .310, .157, .173);
   oval(head, ink, .012, -.302, .552, .116, .019, .016).rotation.z = .04;
@@ -167,16 +167,20 @@ export function createCommuteScene(canvas) {
   oval(scene, shadow, 0, -1.645, .08, 1.68, .01, .34);
 
   contactShadow(scene, 0, -1.638, .11, 3.66, .85);
-  const roadMarkers = Array.from({ length: 5 }, () => box(scene, warm, 0, -1.632, .63, .30, .012, .095));
+  const roadMarkers = Array.from({ length: 7 }, () => box(scene, warm, 0, -1.632, .63, .30, .012, .095));
   const blocks = [];
   for (const [index, color] of [0x75a49d, 0x97c0a6, 0x8cb0b4, 0x81a39f, 0x9bbcc3].entries()) {
     const block = new THREE.Group();
     block.position.z = -.95;
     scene.add(block);
-    const height = .57 + (index % 3) * .23;
-    box(block, paint(color), 0, -1.63 + height / 2, 0, .35, height, .26);
-    for (const dx of [-.078, .078]) {
-      box(block, pearl, dx, -1.54 + height * .66, .139, .045, .094, .016);
+    const height = .72 + (index % 3) * .33;
+    const wall = paint(color);
+    box(block, wall, 0, -1.63 + height / 2, 0, .46, height, .29);
+    box(block, wall, 0, -1.62 + height, 0, .505, .045, .34);
+    for (const dx of [-.110, .110]) {
+      for (const row of [.30, .56, .79]) {
+        box(block, index % 2 ? pearl : warm, dx, -1.62 + height * row, .155, .081, .112, .016);
+      }
     }
     blocks.push(block);
   }
@@ -300,17 +304,19 @@ export function createCommuteScene(canvas) {
     for (const [index, item] of blocks.entries()) {
       item.position.x = -1.65 + ((index / blocks.length + 1 - (riding ? offset : 0)) % 1) * 3.30;
     }
-    bike.position.set(riding ? .07 * Math.sin(rhythm) : arrival * .16,
-      riding ? .022 * Math.sin(rhythm * 6) : 0, 0);
-    bike.rotation.z = riding ? .025 * Math.sin(rhythm * 2) : 0;
+    const roadPitch = Math.sin(rhythm * 2) * .023 + Math.sin(rhythm * 5) * .014;
+    bike.position.set(riding ? .15 * Math.sin(rhythm) : arrival * .16,
+      riding ? .034 * (1 + Math.sin(rhythm * 5)) : 0, riding ? .09 * Math.sin(rhythm + .6) : 0);
+    bike.rotation.z = riding ? roadPitch : -.025 * Math.sin(arrival * Math.PI);
     for (const wheel of wheels) wheel.rotation.z = riding ? -rhythm * 3 : -arrival * .75;
     fairing.rotation.y = riding ? .04 * Math.sin(rhythm * 2) : 0;
     lamp.emissiveIntensity = riding ? .47 : .25;
     scarf.rotation.z = riding ? .16 + .24 * Math.sin(rhythm * 4) : -.30;
-    bike.rotation.y = riding ? .045 * Math.sin(rhythm) : -.038 * arrival;
+    bike.rotation.y = riding ? .096 * Math.sin(rhythm) : -.038 * arrival;
+    bike.rotation.x = riding ? .075 * Math.sin(rhythm + .4) : .02 * arrival;
     rider.expression(riding ? seconds : .22,
       riding ? .05 * Math.sin(rhythm * 2) + .028 * Math.sin(rhythm * 5) : -.025,
-      riding ? .08 + .16 * Math.sin(rhythm) : .08, riding ? .10 : .02);
+      riding ? .08 + .25 * Math.sin(rhythm + .38) : .08, riding ? .10 : .02);
     finish.visible = done;
     finish.scale.setScalar(Math.min(1, arrival * 1.50));
     finish.rotation.y = .36 * (1 - arrival);
@@ -456,7 +462,7 @@ export function createWorkScene(canvas, readCycle) {
         float x = abs(uvAt.x - .5 - sway);
         float curl = .11 * (noise(uvAt * vec2(6.8, 7.6) - vec2(seed, time * 5.2)) - .50);
         float tongue = width - x + curl;
-        float alpha = smoothstep(-.016, .085, tongue) * smoothstep(0.0, .095, y)
+        float alpha = smoothstep(-.016, .085, tongue) * smoothstep(0.0, .23, y)
           * (1.0 - smoothstep(.80, 1.0, y)) * heat;
         float core = clamp(.29 + tongue * 2.0 - y * .52 + .20 * noise(vec2(x * 8.0, y * 8.0 - time * 7.0)), 0.0, 1.0);
         vec3 color = mix(vec3(.83, .025, .005), vec3(2.65, .49, .025), smoothstep(.10, .50, core));
@@ -574,18 +580,20 @@ export function createWorkScene(canvas, readCycle) {
     const beat = seconds * turn / cycle;
     const finished = done ? THREE.MathUtils.smoothstep(seconds, .22, 1.18) : 0;
     const { heat, paid } = workEffects(seconds, working);
-    const tapping = beat * 6 + .23 * Math.sin(beat * 2);
-    const leftTap = working ? Math.max(0, Math.sin(tapping)) * (.10 + .09 * heat) : 0;
-    const rightTap = working ? Math.max(0, Math.sin(tapping + 2.7)) * (.103 + .08 * heat) : 0;
+    const typingBreak = .65 + .35 * Math.cos(beat * 2 + 1.6);
+    const gesture = paid ? Math.max(0, Math.sin(beat - .31)) ** 2 : 0;
+    const tapping = beat * 6 + .29 * Math.sin(beat * 2) + .44 * heat * Math.sin(beat * 5);
+    const leftTap = working ? Math.max(0, Math.sin(tapping)) * (.09 + .15 * heat) * typingBreak : 0;
+    const rightTap = working ? Math.max(0, Math.sin(tapping + 2.7)) * (.093 + .14 * heat) * typingBreak : 0;
     worker.expression(working ? seconds : .24,
-      working ? .16 + .075 * Math.sin(beat * 2) + .10 * heat - (paid ? .14 : 0) : -.05 - .12 * finished,
+      working ? .16 + .10 * Math.sin(beat * 2) + .18 * heat - .29 * gesture : -.05 - .12 * finished,
       working ? .32 + .10 * Math.sin(beat) - .20 * heat : .14 - .18 * finished,
       finished * .16 + .12 * heat, heat);
 
     hoofLeft.copy(keyLeft);
     hoofLeft.x += .037 * Math.sin(tapping) * Number(working) - .43 * finished;
-    hoofLeft.y += leftTap + .08 * finished;
-    hoofLeft.z -= .16 * finished;
+    hoofLeft.y += leftTap + .08 * finished + .49 * gesture;
+    hoofLeft.z -= .16 * finished + .23 * gesture;
     hoofRight.copy(keyRight);
     hoofRight.x -= .12 * finished;
     hoofRight.y += rightTap + .38 * finished;

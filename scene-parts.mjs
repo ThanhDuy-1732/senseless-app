@@ -31,6 +31,23 @@ export function modelParts() {
     const geometry = THREE.mergeVertices(raw);
     raw.dispose();
     geometry.computeVertexNormals();
+    if (material.map) {
+      geometry.computeBoundingBox();
+      const bounds = geometry.boundingBox;
+      const positions = geometry.attributes.position;
+      const normals = geometry.attributes.normal;
+      const uv = [];
+      for (let i = 0; i < positions.count; i++) {
+        const px = (positions.getX(i) - bounds.min.x) / (bounds.max.x - bounds.min.x || 1);
+        const py = (positions.getY(i) - bounds.min.y) / (bounds.max.y - bounds.min.y || 1);
+        const pz = (positions.getZ(i) - bounds.min.z) / (bounds.max.z - bounds.min.z || 1);
+        const nx = Math.abs(normals.getX(i));
+        const ny = Math.abs(normals.getY(i));
+        const nz = Math.abs(normals.getZ(i));
+        uv.push(nx > Math.max(ny, nz) ? pz : px, ny > Math.max(nx, nz) ? pz : py);
+      }
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    }
     return mesh(parent, geometry, material, x, y, z - depth / 2);
   }
 
@@ -104,7 +121,9 @@ export function modelParts() {
         .addScaledVector(elbow, 2 * t * rest).addScaledVector(target, t ** 2);
       tangent.copy(elbow).sub(shoulder).multiplyScalar(rest)
         .addScaledVector(target, t).addScaledVector(elbow, -t).normalize();
-      normal.crossVectors(tangent, forward).normalize();
+      normal.crossVectors(tangent, forward);
+      if (normal.lengthSq() < .000001) normal.crossVectors(tangent, up);
+      normal.normalize();
       binormal.crossVectors(tangent, normal).normalize();
       const radius = width * (.79 + .26 * rest + .13 * Math.sin(t * Math.PI));
       for (let side = 0; side <= sides; side++) {
@@ -133,7 +152,7 @@ export function lightScene(scene, rimColor) {
   Object.assign(key.shadow.camera, { left: -3.0, right: 3.0, top: 3.0, bottom: -3.0, near: .5, far: 14 });
   key.shadow.normalBias = .024;
   key.shadow.bias = -.00028;
-  key.shadow.radius = 2.4;
+  key.shadow.radius = 4.2;
   scene.add(key);
   for (const [color, power, position] of [
     [rimColor, 2.06, [3, 3, -4]], [0xc6dbff, .74, [5, .5, 3]],
@@ -250,13 +269,13 @@ export function furTufts(subject, coverage, count, length) {
     if (!coverage(root)) continue;
     normal.fromBufferAttribute(source.normal, index).normalize();
     const h = length * (.49 + .81 * random());
-    side.crossVectors(normal, comb).normalize().multiplyScalar(.014 + .013 * random());
+    side.crossVectors(normal, comb).normalize().multiplyScalar(.0045 + .006 * random());
     tip.copy(root).addScaledVector(normal, h).addScaledVector(comb, h * .8);
     const x = Math.round(source.uv.getX(index) * (canvas.width - 1));
     const y = Math.round((1 - source.uv.getY(index)) * (canvas.height - 1));
     const texel = (y * canvas.width + x) * 4;
     shade.setRGB(rgba[texel] / 255, rgba[texel + 1] / 255, rgba[texel + 2] / 255, THREE.SRGBColorSpace);
-    shade.multiplyScalar(.73 + random() * .35);
+    shade.multiplyScalar(.92 + random() * .15);
     for (const offset of [-1, 1, 0]) {
       edge.copy(offset ? root : tip).addScaledVector(side, offset);
       positions.push(edge.x, edge.y, edge.z);
@@ -273,6 +292,5 @@ export function furTufts(subject, coverage, count, length) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .86 });
   const tufts = new THREE.Mesh(geometry, material);
   tufts.userData.skipShadow = true;
-  tufts.receiveShadow = true;
   subject.add(tufts);
 }

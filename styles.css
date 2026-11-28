@@ -148,8 +148,8 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .mascot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
-.stage[data-renderer="webgl"] .mascot-canvas { visibility: visible; }
-.stage[data-renderer="webgl"] .scene-fallback { display: none; }
+.stage:is([data-renderer="webgl"], [data-renderer="frames"]) .mascot-canvas { visibility: visible; }
+.stage:is([data-renderer="webgl"], [data-renderer="frames"]) .scene-fallback { display: none; }
 .scene-fallback {
   position: absolute;
   left: 50%;
@@ -162,14 +162,14 @@ button:not(:disabled) { cursor: pointer; }
 }
 .stage:is([data-state="running"], [data-state="paused"]) .scene-fallback {
   background-image: var(--mascot-running, url("./assets/tooth-scrub.webp"));
-  background-size: 1400% 100%;
+  background-size: 1400% calc(100% * var(--running-strips, 1));
   background-position: 0 0;
   animation: mascot-frames var(--mascot-cycle, .77s) steps(13, end) infinite;
 }
 .stage[data-state="paused"] .scene-fallback { animation-play-state: paused; }
 @keyframes mascot-frames { to { background-position: 100% 0; } }
 .stage[data-state="done"] .scene-fallback {
-  background: var(--mascot-done, url("./assets/tooth-cheer.webp")) 0 0 / 1400% 100% no-repeat;
+  background: var(--mascot-done, url("./assets/tooth-cheer.webp")) 0 0 / 1400% calc(100% * var(--done-strips, 1)) no-repeat;
   animation: mascot-frames 1.7s steps(13, end) both;
 }
 .sparkle { position: absolute; width: 23px; aspect-ratio: 1; background: var(--gold); clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 65%, 50% 100%, 34% 65%, 0 50%, 34% 34%); }
@@ -343,6 +343,10 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-done: url("./assets/work-done.webp");
   --mascot-cycle: 2.4s;
 }
+.stage[data-frame-fallback] { --running-strips: 4; --done-strips: 2; }
+.stage.chant[data-frame-fallback],
+.stage.work[data-work-phase="fire"],
+.stage.work[data-work-phase="payday"] { --running-strips: 2; }
 .work[data-work-phase="fire"] {
   --mascot-running: url("./assets/work-fire.webp");
   --mascot-cycle: 1.2s;
@@ -355,7 +359,7 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   position: absolute;
   inset: 0;
   content: "";
-  background: url("./assets/work-embers.webp") 0 0 / 1400% 100% no-repeat;
+  background: url("./assets/work-embers.webp") 0 0 / 1400% 200% no-repeat;
   opacity: var(--work-heat, 1);
   animation: mascot-frames .84s steps(13, end) infinite;
 }
@@ -429,10 +433,12 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 }
 @keyframes emotion-frames { to { background-position-x: 100%; } }
 
+.emotion-stage .speech { top: auto; bottom: 23px; }
 .emotion-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
 .emotion-options label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 700; }
 .emotion-options select { width: 100%; min-height: 42px; padding-inline: 6px; color: var(--wine); font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
+  .emotion-stage[data-state] .scene-fallback { animation: none; }
   .emotion-stage[data-state="done"] .scene-fallback { background-position-x: 100%; }
 }
