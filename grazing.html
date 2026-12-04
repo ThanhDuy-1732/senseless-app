@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#681b35">
+  <meta name="description" content="Xem chú bò gặm cỏ giữa bầy rắn trong một đồng cỏ pixel.">
+  <title>Bò gặm cỏ · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createGrazingScene } from './grazing-scene.mjs';
+    import { registerAppWorker } from './pwa.mjs';
+
+    const stage = document.querySelector('#stage');
+    const toggle = document.querySelector('#grazing-toggle');
+    toggle.addEventListener('click', () => {
+      const paused = stage.dataset.state === 'running';
+      stage.dataset.state = paused ? 'paused' : 'running';
+      toggle.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+    });
+    mountMascot(createGrazingScene);
+    if ('serviceWorker' in navigator) registerAppWorker(() => stage.dataset.state === 'paused');
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
+      <a href="./commute.html">Đi làm</a>
+      <a href="./work.html">Làm việc</a>
+      <a href="./eat.html">Ăn</a>
+      <a href="./drink.html">Uống</a>
+      <a href="./sleep.html">Ngủ</a>
+      <a href="./chant.html">Tụng kinh gõ mõ</a>
+      <a href="./emotion.html">Cảm xúc</a>
+      <a href="./grazing.html" aria-current="page">Bò gặm cỏ</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Bò gặm cỏ<span>.</span></h1>
+      <p>Bò gặm cỏ 10 giây, rồi vừa gặm vừa khóc 5 giây. Bầy rắn bò quanh suốt vòng lặp.</p>
+    </section>
+    <section class="stage grazing" id="stage" data-activity="grazing" data-state="running" data-frame-fallback
+      aria-labelledby="title">
+      <div class="scene" aria-hidden="true">
+        <div class="scene-fallback"></div>
+        <canvas class="mascot-canvas"></canvas>
+      </div>
+      <button class="button grazing-toggle" id="grazing-toggle" type="button">Tạm dừng</button>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+</body>
+</html>

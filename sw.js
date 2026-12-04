@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '24';
+const cacheName = cachePrefix + '25';
 const pages = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const pages = [
   './sleep.html',
   './chant.html',
   './emotion.html',
+  './grazing.html',
 ];
 const appShell = [
   ...pages,
@@ -24,6 +25,7 @@ const appShell = [
   './emotion.mjs',
   './emotion-scene.mjs',
   './emotion-tasks.mjs',
+  './grazing-scene.mjs',
   './tooth-scene.mjs',
   './laundry-scene.mjs',
   './face-mask-scene.mjs',
@@ -67,6 +69,8 @@ const appShell = [
   './assets/chant-ready.webp',
   './assets/chant-running.webp',
   './assets/chant-done.webp',
+  './assets/grazing-ready.webp',
+  './assets/grazing-running.webp',
   ...['cat', 'dog', 'cow', 'snake', 'chicken'].flatMap((animal) =>
     ['joy', 'sadness', 'anger', 'fear', 'surprise', 'disgust']
       .map((emotion) => `./assets/emotion-${animal}-${emotion}.webp`)),

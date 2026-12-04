@@ -7,6 +7,7 @@ const cycles = {
   drink: 3.2,
   sleep: 3.6,
   chant: .96,
+  grazing: 15,
 };
 
 export function createFrameStage(canvas, stage, repaint) {
@@ -35,11 +36,13 @@ export function createFrameStage(canvas, stage, repaint) {
     width = Math.min(canvas.width, canvas.height * 1.2);
     height = width / 1.2;
     ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = activity !== 'grazing';
     lastFrame = '';
   }
 
   function frameAt(rows, sample) {
-    return Math.min(columns * rows - 1, Math.floor(sample * columns * rows));
+    const frameCount = columns * rows;
+    return Math.min(frameCount - 1, Math.floor(sample * frameCount));
   }
 
   function paint(file, rows, frame) {
@@ -57,7 +60,7 @@ export function createFrameStage(canvas, stage, repaint) {
     const file = image(name);
     if (!file.complete || !file.naturalWidth) return false;
     const duration = effect ? 1.2 : cycles[activity];
-    const rows = state === 'done' || effect || activity === 'chant' ? 2 : 4;
+    const rows = activity === 'grazing' ? 6 : state === 'done' || effect || activity === 'chant' ? 2 : 4;
     const sample = state === 'done' ? Math.min(seconds / 1.8, 1) : seconds % duration / duration;
     const frame = state === 'ready' ? 0 : frameAt(rows, sample);
     const flame = phase === 'payday' ? image('work-embers') : null;

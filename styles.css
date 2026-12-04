@@ -442,3 +442,39 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   .emotion-stage[data-state] .scene-fallback { animation: none; }
   .emotion-stage[data-state="done"] .scene-fallback { background-position-x: 100%; }
 }
+
+.grazing {
+  --mascot-ready: url("./assets/grazing-ready.webp");
+  --mascot-running: url("./assets/grazing-running.webp");
+  --mascot-done: var(--mascot-ready);
+  --mascot-cycle: 15s;
+  width: min(100%, 640px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 6 / 5;
+  margin-inline: auto;
+  border: 4px solid #283a2d;
+  border-radius: 0;
+  background: #6c9957;
+  box-shadow: 0 5px 0 #283a2d;
+}
+.grazing::before, .grazing::after, .grazing .scene::before { content: none; }
+.grazing .mascot-canvas, .grazing .scene-fallback { image-rendering: pixelated; }
+.grazing[data-state] .scene-fallback {
+  background: var(--mascot-ready) center / 100% no-repeat;
+  animation: none;
+}
+.grazing-toggle {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 2px solid #283a2d;
+  border-radius: 0;
+  background: #fff4ce;
+  color: #283a2d;
+  box-shadow: 3px 3px 0 #283a2d;
+  font-size: 13px;
+}
+.grazing-toggle:hover { background: #f4d98e; }
