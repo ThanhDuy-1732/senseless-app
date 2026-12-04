@@ -447,11 +447,11 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-ready: url("./assets/grazing-ready.webp");
   --mascot-running: url("./assets/grazing-running.webp");
   --mascot-done: var(--mascot-ready);
-  --mascot-cycle: 15s;
-  width: min(100%, 640px);
+  --mascot-cycle: 30s;
+  width: min(100%, 960px);
   height: auto;
   min-height: 0;
-  aspect-ratio: 6 / 5;
+  aspect-ratio: 16 / 9;
   margin-inline: auto;
   border: 4px solid #283a2d;
   border-radius: 0;
@@ -459,6 +459,7 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   box-shadow: 0 5px 0 #283a2d;
 }
 .grazing::before, .grazing::after, .grazing .scene::before { content: none; }
+.grazing .scene { inset: 50% 0 auto; aspect-ratio: 6 / 5; translate: 0 -50%; }
 .grazing .mascot-canvas, .grazing .scene-fallback { image-rendering: pixelated; }
 .grazing[data-state] .scene-fallback {
   background: var(--mascot-ready) center / 100% no-repeat;
@@ -478,3 +479,7 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   font-size: 13px;
 }
 .grazing-toggle:hover { background: #f4d98e; }
+
+@media (max-width: 700px) {
+  .grazing { aspect-ratio: 4 / 3; }
+}
