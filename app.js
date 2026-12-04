@@ -15,6 +15,12 @@ const seconds = byId('seconds');
 
 const activity = stage.dataset.activity;
 const activityMessages = {
+  cheer: {
+    ready: ['Đội hình đủ ba. Đồng đều thì hên xui.', 'Đội Gà đã sẵn sàng', 'Bắt đầu cổ vũ'],
+    running: ['Cố lên! Trứng ơi, bên kia!', 'Đội Gà đang cổ vũ', 'Tạm dừng'],
+    paused: ['Khoan, Gà lấy hơi!', 'Đã tạm dừng', 'Tiếp tục cổ vũ'],
+    done: ['Hết giờ! Cả đội còn nguyên vỏ.', 'Đã hết giờ cổ vũ', 'Cổ vũ lại'],
+  },
   emotion: {
     ready: ['Chọn cảm xúc cho bạn diễn!', 'Sẵn sàng', 'Bắt đầu diễn'],
     running: ['Đang biểu cảm', 'Đang biểu diễn', 'Tạm dừng'],

@@ -397,6 +397,35 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   --mascot-done: url("./assets/chant-done.webp");
   --mascot-cycle: .96s;
 }
+
+.cheer {
+  --stage-glow: #687bc5;
+  --mascot-ready: url("./assets/cheer-ready.webp");
+  --mascot-running: url("./assets/cheer-running.webp");
+  --mascot-done: url("./assets/cheer-done.webp");
+  --mascot-cycle: 2.8s;
+}
+.cheer.stage:is([data-state="running"], [data-state="paused"]) .scene-fallback {
+  animation:
+    cheer-frame-x calc(var(--mascot-cycle) / 4) steps(14, jump-none) infinite,
+    cheer-running-row var(--mascot-cycle) step-end infinite;
+}
+.cheer.stage[data-state="paused"] .scene-fallback { animation-play-state: paused; }
+.cheer.stage[data-state="done"] .scene-fallback {
+  animation: cheer-frame-x .9s steps(14, jump-none) 2 both, cheer-done-row 1.8s step-end both;
+}
+@keyframes cheer-frame-x { to { background-position-x: 100%; } }
+@keyframes cheer-running-row {
+  25% { background-position-y: calc(100% / 3); }
+  50% { background-position-y: calc(200% / 3); }
+  75%, 100% { background-position-y: 100%; }
+}
+@keyframes cheer-done-row { 50%, 100% { background-position-y: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .cheer.stage[data-state] .scene-fallback { animation: none; }
+  .cheer.stage[data-state="done"] .scene-fallback { background-position: 100% 100%; }
+}
+
 .sound-setting {
   display: flex;
   align-items: center;
@@ -482,4 +511,44 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 
 @media (max-width: 700px) {
   .grazing { aspect-ratio: 4 / 3; }
+}
+
+.fullscreen-toggle {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  min-height: 42px;
+  padding: 7px 12px;
+  color: var(--wine);
+  font-size: 13px;
+}
+.fullscreen-toggle:hover { background: var(--red-wash); }
+
+:root[data-activity-fullscreen] :is(.site-header, .activities, .footer, .intro p) { display: none; }
+:root[data-activity-fullscreen] main {
+  width: min(100%, 1440px);
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+:root[data-activity-fullscreen] .intro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 14px;
+}
+:root[data-activity-fullscreen] .intro h1 { font-size: clamp(23px, 4.5vw, 42px); }
+:root[data-activity-fullscreen] .grazing {
+  width: min(100%, max(320px, calc((100dvh - 95px) * 16 / 9)));
+  aspect-ratio: 16 / 9;
+}
+:root[data-activity-fullscreen] .youtube-workspace {
+  width: min(100%, max(460px, calc((100dvh - 170px) * 16 / 9)));
+  margin-inline: auto;
+}
+@media (min-width: 701px) {
+  :root[data-activity-fullscreen] .workspace { min-height: calc(100dvh - 90px); }
+}
+@media (max-width: 700px) {
+  .fullscreen-toggle { margin-top: 10px; }
+  :root[data-activity-fullscreen] .fullscreen-toggle { margin-top: 0; }
+  :root[data-activity-fullscreen] .workspace .stage { height: clamp(220px, 44dvh, 460px); }
 }

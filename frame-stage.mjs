@@ -7,6 +7,7 @@ const cycles = {
   drink: 3.2,
   sleep: 3.6,
   chant: .96,
+  cheer: 2.8,
   grazing: 30,
 };
 

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#681b35">
+  <meta name="description" content="Cần lên tinh thần? Gà và hai Trứng nhảy cổ vũ cho bạn.">
+  <title>Cổ vũ · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./fullscreen.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script type="module">
+    import { mountMascot } from './mascot.mjs';
+    import { createCheerScene } from './cheer-scene.mjs';
+    mountMascot(createCheerScene);
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+      <button class="install button" id="install" type="button"><span class="download-icon" aria-hidden="true">↓</span> Cài ứng dụng</button>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
+      <a href="./commute.html">Đi làm</a>
+      <a href="./work.html">Làm việc</a>
+      <a href="./eat.html">Ăn</a>
+      <a href="./drink.html">Uống</a>
+      <a href="./sleep.html">Ngủ</a>
+      <a href="./chant.html">Tụng kinh gõ mõ</a>
+      <a href="./emotion.html">Cảm xúc</a>
+      <a href="./grazing.html">Bò gặm cỏ</a>
+      <a href="./cheer.html" aria-current="page">Cổ vũ</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Cổ vũ<span>.</span></h1>
+      <p>Cần lên tinh thần? Gà và hai Trứng nhảy cổ vũ cho bạn.</p>
+    </section>
+    <div class="workspace">
+      <section class="stage cheer" id="stage" data-activity="cheer" data-frame-fallback data-state="ready" aria-label="Hoạt họa 3D Gà và hai Trứng nhảy cổ vũ">
+        <div class="scene" aria-hidden="true">
+          <div class="orbit"></div>
+          <div class="scene-fallback"></div>
+          <canvas class="mascot-canvas"></canvas>
+        </div>
+        <p class="speech" id="speech" aria-live="polite">Đội hình đủ ba. Đồng đều thì hên xui.</p>
+        <div class="stage-caption"><span class="caption-dot" aria-hidden="true"></span><span id="stage-caption">Đội Gà đã sẵn sàng</span></div>
+      </section>
+      <section class="timer-panel" aria-labelledby="timer-title">
+        <h2 id="timer-title"><span class="clock-icon" aria-hidden="true"></span> Đồng hồ cổ vũ</h2>
+        <div class="timer" id="timer" role="timer" aria-label="Thời gian còn lại">00<span>:</span>30</div>
+        <progress id="progress" value="0" max="30000" aria-label="Tiến độ cổ vũ"></progress>
+        <div class="duration" role="group" aria-labelledby="duration-label">
+          <p id="duration-label">Thời lượng</p>
+          <div class="presets">
+            <button class="preset button" type="button" data-seconds="15" aria-pressed="false">15 giây</button>
+            <button class="preset button" type="button" data-seconds="30" aria-pressed="true">30 giây</button>
+            <button class="preset button" type="button" data-seconds="60" aria-pressed="false">1 phút</button>
+            <button class="preset button custom" id="custom" type="button" aria-pressed="false">Tùy chỉnh</button>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="start button" id="start" type="button"><span class="play-icon" aria-hidden="true"></span><span id="start-label">Bắt đầu cổ vũ</span></button>
+          <button class="reset button" id="reset" type="button" aria-label="Đặt lại" title="Đặt lại" disabled>↺</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+
+  <dialog id="duration-dialog" aria-labelledby="duration-title">
+    <form id="duration-form">
+      <h2 id="duration-title">Đặt thời lượng</h2>
+      <div class="time-fields">
+        <label>Phút<input id="minutes" type="number" min="0" max="99" step="1" inputmode="numeric" required autofocus></label>
+        <label>Giây<input id="seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-close>Hủy</button>
+        <button class="button start" type="submit">Lưu thời lượng</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <h2 id="install-title">Cài Senseless</h2>
+    <p id="install-instructions"></p>
+    <div class="dialog-actions">
+      <button class="button start" type="button" data-close autofocus>Đã hiểu</button>
+    </div>
+  </dialog>
+</body>
+</html>
