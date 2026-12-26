@@ -583,7 +583,7 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 .squishy .sparkle-four { right: 0; top: 11%; }
 #squeeze {
   position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: transparent;
-  touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 #squeeze:active { cursor: grabbing; }
 .squishy output {

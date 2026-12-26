@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '35';
+const cacheName = cachePrefix + '36';
 const pages = [
   './',
   './index.html',

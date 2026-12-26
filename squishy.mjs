@@ -14,6 +14,7 @@ const hold = 5000;
 const release = 2000;
 const radius = .24;
 let dents = [];
+let drag;
 let image;
 let pixels;
 let wake;
@@ -31,11 +32,14 @@ function createScene(canvas) {
 
   const texture = new CanvasTexture();
   texture.colorSpace = SRGBColorSpace;
-  const geometry = new PlaneGeometry(1.2, 1, 144, 120);
+  const scale = 120;
+  const columns = 1.2 * scale;
+  const geometry = new PlaneGeometry(1.2, 1, columns, scale);
   const rest = geometry.attributes.position.clone();
   const color = rest.clone();
   geometry.setAttribute('color', color);
   const surface = geometry.attributes.position;
+  const depths = new Float32Array(rest.count);
   scene.add(new Mesh(geometry, new MeshStandardMaterial({ map: texture, transparent: true, vertexColors: true })));
 
   function resize(width, height, ratio) {
@@ -49,25 +53,40 @@ function createScene(canvas) {
       texture.image = image;
       texture.needsUpdate = true;
     }
+    // Only visit the patch under each fingertip. Overlapping samples form one groove.
+    depths.fill(0);
+    surface.array.fill(0);
+    for (const dent of dents) {
+      const left = Math.max(0, Math.ceil((dent.x + .6 - radius) * scale));
+      const right = Math.min(columns, Math.floor((dent.x + .6 + radius) * scale));
+      const top = Math.max(0, Math.ceil((.5 - dent.y - radius) * scale));
+      const bottom = Math.min(scale, Math.floor((.5 - dent.y + radius) * scale));
+      for (let row = top; row <= bottom; row++) {
+        for (let col = left; col <= right; col++) {
+          const i = row * (columns + 1) + col;
+          const x = rest.getX(i);
+          const y = rest.getY(i);
+          const dx = x - dent.x;
+          const dy = y - dent.y;
+          const falloff = 1 - (dx * dx + dy * dy) / (radius * radius);
+          if (falloff <= 0) continue;
+          const depth = falloff * falloff * dent.strength;
+          depths[i] = Math.max(depths[i], depth);
+          // Average the pull so the texture stays continuous between nearby samples.
+          surface.setXYZ(i, surface.getX(i) + dx * depth, surface.getY(i) + dy * depth,
+            surface.getZ(i) + depth);
+        }
+      }
+    }
     for (let i = 0; i < rest.count; i++) {
+      const depth = depths[i];
+      color.setXYZ(i, 1 - depth * .2, 1 - depth * .52, 1 - depth * .33);
       const x = rest.getX(i);
       const y = rest.getY(i);
-      let depth = 0;
-      let pullX = 0;
-      let pullY = 0;
-      for (const dent of dents) {
-        const dx = x - dent.x;
-        const dy = y - dent.y;
-        const falloff = 1 - (dx * dx + dy * dy) / (radius * radius);
-        if (falloff <= 0) continue;
-        const weight = falloff * falloff * dent.strength * (1 - depth);
-        depth += weight;
-        pullX += weight * (dx * .42 + dent.x * .18);
-        pullY += weight * (dy * .42 + dent.y * .18);
-      }
-      color.setXYZ(i, 1 - depth * .2, 1 - depth * .52, 1 - depth * .33);
+      const pull = surface.getZ(i) ? .24 * depth / surface.getZ(i) : 0;
       const dome = .14 - .16 * (x * x + y * y);
-      surface.setXYZ(i, x - pullX, y - pullY, dome - depth * .15);
+      surface.setXYZ(i, x * (1 - .18 * depth) - surface.getX(i) * pull,
+        y * (1 - .18 * depth) - surface.getY(i) * pull, dome - depth * .15);
     }
     color.needsUpdate = true;
     surface.needsUpdate = true;
@@ -95,6 +114,7 @@ function createFallback(canvas) {
     ctx.drawImage(image, 0, 0, width, height);
     // Clip each local shadow to the selected shape, including narrow ears and tips.
     ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = dents.length > 1 ? .6 : 1;
     const frameWidth = frames.naturalWidth / 14;
     const size = radius * 2 * height;
     for (const dent of dents) {
@@ -102,6 +122,7 @@ function createFallback(canvas) {
       ctx.drawImage(frames, frame * frameWidth, 0, frameWidth, frames.height,
         width / 2 + dent.x * height - size * .6, height * (.5 - dent.y) - size / 2, size * 1.2, size);
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
   return { resize, draw };
@@ -113,11 +134,12 @@ function update() {
   clearTimeout(wake);
   const now = performance.now();
   let delay = Infinity;
-  dents = dents.filter(dent => now < dent.start + hold + release);
+  dents = dents.filter(dent => dent === drag?.tip || now < dent.start + hold + release);
   for (const dent of dents) {
+    if (dent === drag?.tip) continue;
     const remaining = dent.start + hold - now;
     if (remaining > 0) {
-      delay = Math.min(delay, remaining % 1000 || 1000);
+      delay = Math.min(delay, remaining);
     } else if (reducedMotion.matches) {
       delay = Math.min(delay, remaining + release);
     } else {
@@ -126,12 +148,14 @@ function update() {
       delay = 16;
     }
   }
-  status.hidden = !dents.length;
+  status.hidden = !dents.length || !!drag?.tip;
   if (dents.length) {
-    const seconds = Math.ceil((dents.at(-1).start + hold - now) / 1000);
+    const remaining = dents.at(-1).start + hold - now;
+    const seconds = Math.ceil(remaining / 1000);
+    if (!drag?.tip && seconds > 0) delay = Math.min(delay, remaining % 1000 || 1000);
     const label = seconds > 0 ? `Phồng lại sau ${seconds} giây` : 'Đang phồng lại…';
     if (status.textContent !== label) status.textContent = label;
-    wake = setTimeout(update, delay);
+    if (Number.isFinite(delay)) wake = setTimeout(update, delay);
   } else {
     applyUpdate?.();
   }
@@ -139,6 +163,7 @@ function update() {
 }
 
 function reset() {
+  drag = null;
   dents = [];
   update();
 }
@@ -168,25 +193,79 @@ async function selectShape(button) {
   }
 }
 
-function press(u, v) {
+function press(u, v, start) {
   if (!image || u < 0 || u >= 1 || v < 0 || v >= 1) return;
   const column = Math.floor(u * image.naturalWidth);
   const row = Math.floor(v * image.naturalHeight);
   if (pixels[(row * image.naturalWidth + column) * 4 + 3] < 80) return;
   const x = (u - .5) * 1.2;
   const y = .5 - v;
-  dents = dents.filter(dent => Math.hypot(dent.x - x, dent.y - y) > .05);
-  dents.push({ x, y, start: performance.now(), strength: 1 });
-  update();
+  dents = dents.filter(dent => (dent.x - x) ** 2 + (dent.y - y) ** 2 > .05 ** 2);
+  const dent = { x, y, start, strength: 1 };
+  dents.push(dent);
+  return dent;
+}
+
+function point(event) {
+  const rect = squeeze.getBoundingClientRect();
+  const u = (event.clientX - rect.left) / rect.width;
+  const v = (event.clientY - rect.top) / rect.height;
+  return { u, v };
+}
+
+function trace(event) {
+  const { u, v } = point(event);
+  const du = u - drag.u;
+  const dv = v - drag.v;
+  const distance = Math.hypot(du * 1.2, dv);
+  if (distance < .055 && drag.tip) return;
+  const now = performance.now();
+  if (drag.tip) drag.tip.start = now;
+  // Fill gaps when a quick swipe crosses the toy in just a few events.
+  const steps = Math.max(1, Math.round(distance / .08));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    drag.tip = press(drag.u + du * t, drag.v + dv * t, now);
+  }
+  drag.u = u;
+  drag.v = v;
 }
 
 squeeze.addEventListener('pointerdown', event => {
-  if (event.button !== 0) return;
-  const rect = squeeze.getBoundingClientRect();
-  press((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+  if (event.button !== 0 || drag || !image) return;
+  squeeze.setPointerCapture(event.pointerId);
+  const { u, v } = point(event);
+  drag = { id: event.pointerId, u, v, tip: press(u, v, performance.now()) };
+  update();
 });
+squeeze.addEventListener('pointermove', event => {
+  if (event.pointerId !== drag?.id) return;
+  const samples = event.getCoalescedEvents?.();
+  if (samples?.length) {
+    for (const sample of samples) trace(sample);
+  } else {
+    trace(event);
+  }
+  update();
+});
+
+function endDrag(event) {
+  if (event.pointerId !== drag?.id) return;
+  if (event.type === 'pointerup') trace(event);
+  if (drag.tip) drag.tip.start = performance.now();
+  drag = null;
+  update();
+}
+
+squeeze.addEventListener('pointerup', endDrag);
+squeeze.addEventListener('pointercancel', endDrag);
+squeeze.addEventListener('lostpointercapture', endDrag);
+squeeze.addEventListener('contextmenu', event => event.preventDefault());
 squeeze.addEventListener('click', event => {
-  if (event.detail === 0) press(.5, .5);
+  if (event.detail === 0) {
+    press(.5, .5, performance.now());
+    update();
+  }
 });
 for (const button of shapes) button.addEventListener('click', () => selectShape(button));
 document.querySelector('#reset').addEventListener('click', reset);
