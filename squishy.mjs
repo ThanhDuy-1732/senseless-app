@@ -14,7 +14,7 @@ const hold = 5000;
 const release = 2000;
 const radius = .24;
 let dents = [];
-let drag;
+const drags = new Map();
 let image;
 let pixels;
 let wake;
@@ -80,13 +80,13 @@ function createScene(canvas) {
     }
     for (let i = 0; i < rest.count; i++) {
       const depth = depths[i];
-      color.setXYZ(i, 1 - depth * .2, 1 - depth * .52, 1 - depth * .33);
+      color.setXYZ(i, 1 - depth * .38, 1 - depth * .68, 1 - depth * .48);
       const x = rest.getX(i);
       const y = rest.getY(i);
-      const pull = surface.getZ(i) ? .24 * depth / surface.getZ(i) : 0;
+      const pull = surface.getZ(i) ? .32 * depth / surface.getZ(i) : 0;
       const dome = .14 - .16 * (x * x + y * y);
-      surface.setXYZ(i, x * (1 - .18 * depth) - surface.getX(i) * pull,
-        y * (1 - .18 * depth) - surface.getY(i) * pull, dome - depth * .15);
+      surface.setXYZ(i, x * (1 - .26 * depth) - surface.getX(i) * pull,
+        y * (1 - .26 * depth) - surface.getY(i) * pull, dome - depth * .26);
     }
     color.needsUpdate = true;
     surface.needsUpdate = true;
@@ -114,7 +114,7 @@ function createFallback(canvas) {
     ctx.drawImage(image, 0, 0, width, height);
     // Clip each local shadow to the selected shape, including narrow ears and tips.
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.globalAlpha = dents.length > 1 ? .6 : 1;
+    ctx.globalAlpha = dents.length > 1 ? .82 : 1;
     const frameWidth = frames.naturalWidth / 14;
     const size = radius * 2 * height;
     for (const dent of dents) {
@@ -134,9 +134,12 @@ function update() {
   clearTimeout(wake);
   const now = performance.now();
   let delay = Infinity;
-  dents = dents.filter(dent => dent === drag?.tip || now < dent.start + hold + release);
+  // A held point starts its own recovery clock when its finger moves or lifts.
+  let lastRelease = 0;
+  dents = dents.filter(dent => dent.start === null || now < dent.start + hold + release);
   for (const dent of dents) {
-    if (dent === drag?.tip) continue;
+    if (dent.start === null) continue;
+    lastRelease = Math.max(lastRelease, dent.start);
     const remaining = dent.start + hold - now;
     if (remaining > 0) {
       delay = Math.min(delay, remaining);
@@ -148,22 +151,21 @@ function update() {
       delay = 16;
     }
   }
-  status.hidden = !dents.length || !!drag?.tip;
-  if (dents.length) {
-    const remaining = dents.at(-1).start + hold - now;
+  status.hidden = !dents.length || drags.size > 0;
+  if (!status.hidden) {
+    const remaining = lastRelease + hold - now;
     const seconds = Math.ceil(remaining / 1000);
-    if (!drag?.tip && seconds > 0) delay = Math.min(delay, remaining % 1000 || 1000);
+    if (seconds > 0) delay = Math.min(delay, remaining % 1000 || 1000);
     const label = seconds > 0 ? `Phồng lại sau ${seconds} giây` : 'Đang phồng lại…';
     if (status.textContent !== label) status.textContent = label;
-    if (Number.isFinite(delay)) wake = setTimeout(update, delay);
-  } else {
-    applyUpdate?.();
   }
+  if (Number.isFinite(delay)) wake = setTimeout(update, delay);
+  if (!dents.length) applyUpdate?.();
   repaint();
 }
 
 function reset() {
-  drag = null;
+  drags.clear();
   dents = [];
   update();
 }
@@ -200,7 +202,7 @@ function press(u, v, start) {
   if (pixels[(row * image.naturalWidth + column) * 4 + 3] < 80) return;
   const x = (u - .5) * 1.2;
   const y = .5 - v;
-  dents = dents.filter(dent => (dent.x - x) ** 2 + (dent.y - y) ** 2 > .05 ** 2);
+  dents = dents.filter(dent => dent.start === null || (dent.x - x) ** 2 + (dent.y - y) ** 2 > .05 ** 2);
   const dent = { x, y, start, strength: 1 };
   dents.push(dent);
   return dent;
@@ -213,7 +215,7 @@ function point(event) {
   return { u, v };
 }
 
-function trace(event) {
+function trace(drag, event) {
   const { u, v } = point(event);
   const du = u - drag.u;
   const dv = v - drag.v;
@@ -225,35 +227,37 @@ function trace(event) {
   const steps = Math.max(1, Math.round(distance / .08));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    drag.tip = press(drag.u + du * t, drag.v + dv * t, now);
+    drag.tip = press(drag.u + du * t, drag.v + dv * t, i === steps ? null : now);
   }
   drag.u = u;
   drag.v = v;
 }
 
 squeeze.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || drag || !image) return;
+  if (event.button !== 0 || !image) return;
   squeeze.setPointerCapture(event.pointerId);
   const { u, v } = point(event);
-  drag = { id: event.pointerId, u, v, tip: press(u, v, performance.now()) };
+  drags.set(event.pointerId, { u, v, tip: press(u, v, null) });
   update();
 });
 squeeze.addEventListener('pointermove', event => {
-  if (event.pointerId !== drag?.id) return;
+  const drag = drags.get(event.pointerId);
+  if (!drag) return;
   const samples = event.getCoalescedEvents?.();
   if (samples?.length) {
-    for (const sample of samples) trace(sample);
+    for (const sample of samples) trace(drag, sample);
   } else {
-    trace(event);
+    trace(drag, event);
   }
   update();
 });
 
 function endDrag(event) {
-  if (event.pointerId !== drag?.id) return;
-  if (event.type === 'pointerup') trace(event);
+  const drag = drags.get(event.pointerId);
+  if (!drag) return;
+  if (event.type === 'pointerup') trace(drag, event);
   if (drag.tip) drag.tip.start = performance.now();
-  drag = null;
+  drags.delete(event.pointerId);
   update();
 }
 
