@@ -552,3 +552,64 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
   :root[data-activity-fullscreen] .fullscreen-toggle { margin-top: 0; }
   :root[data-activity-fullscreen] .workspace .stage { height: clamp(220px, 44dvh, 460px); }
 }
+
+.squishy-page .intro { display: block; position: relative; text-align: center; padding: 16px 0; }
+.squishy-page .intro h1 { font-size: clamp(48px, 7vh, 76px); }
+.squishy-page .intro p { max-width: none; margin: 10px 0 0; border: 0; padding: 0; text-wrap: balance; }
+.squishy-page .fullscreen-toggle { position: absolute; top: 18px; right: 0; margin: 0; }
+.squishy {
+  --stage-glow: #b08ac1;
+  --mascot-ready: url("./assets/squishy-cat.webp");
+  --mascot-running: "./assets/squishy-press.webp";
+  --mascot-cycle: 2s;
+  min-height: 0;
+  height: clamp(340px, 100svh - 482px, 680px);
+  background:
+    radial-gradient(circle, #ffe49a 0 2px, #efa95e91 3px, transparent 5px) center bottom / 28px 18px repeat-x,
+    radial-gradient(ellipse at 50% 88%, #ffccbb, transparent 52%),
+    radial-gradient(ellipse at center, var(--stage-glow), #614071 68%, #341e41);
+}
+.squishy-toy {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(89%, 86cqh); aspect-ratio: 6 / 5;
+}
+.squishy-toy::before {
+  content: ""; position: absolute; inset: 85% 4% -4%;
+  background: radial-gradient(ellipse, #4b143cc9, transparent 68%); filter: blur(5px);
+}
+.squishy .sparkle-one { left: -6%; top: 18%; }
+.squishy .sparkle-two { left: 0; bottom: 23%; width: 14px; background: #ffe5ce; }
+.squishy .sparkle-three { right: -7%; top: 67%; }
+.squishy .sparkle-four { right: 0; top: 11%; }
+#squeeze {
+  position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: transparent;
+  touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#squeeze:active { cursor: grabbing; }
+.squishy output {
+  position: absolute; bottom: 4%; left: 50%; translate: -50% 0; white-space: nowrap;
+  padding: 7px 15px; background: #381a38ed; color: var(--card); border-radius: 24px; font-size: 13px;
+  pointer-events: none;
+}
+.shapes { display: flex; justify-content: center; gap: 10px; margin: 22px auto 0; }
+.shapes button {
+  display: grid; justify-items: center; gap: 4px; width: min(100px, 19%); padding: 7px 0;
+  color: var(--wine); font-size: 13px; border-radius: 14px;
+}
+.shapes img { width: min(64px, 100%); aspect-ratio: 6 / 5; }
+.shapes button:hover { background: var(--red-wash); }
+.shapes [aria-pressed="true"] { background: var(--red-wash); border-color: var(--wine); box-shadow: inset 0 0 0 1px var(--wine), 0 3px var(--wine); }
+:root[data-activity-fullscreen] .squishy-page .intro { justify-content: center; }
+:root[data-activity-fullscreen] .squishy { height: max(215px, 100dvh - 204px); }
+@media (max-width: 700px) {
+  .squishy-page .activities { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+  .squishy-page .activities a { flex: none; padding: 0 10px; }
+  .squishy-page .intro h1 { font-size: 42px; }
+  .squishy-page .fullscreen-toggle { position: static; margin-top: 8px; min-height: 34px; font-size: 12px; }
+  .squishy { height: clamp(300px, 100svh - 448px, 530px); }
+  .squishy::before, .squishy::after { width: 14%; }
+  .shapes { gap: 5px; margin-top: 17px; }
+  .shapes button { font-size: 11px; }
+  :root[data-activity-fullscreen] .squishy-page .intro { justify-content: space-between; }
+  :root[data-activity-fullscreen] .squishy-page .fullscreen-toggle { margin: 0; }
+}

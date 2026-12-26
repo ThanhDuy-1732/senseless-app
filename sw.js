@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '34';
+const cacheName = cachePrefix + '35';
 const pages = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const pages = [
   './emotion.html',
   './grazing.html',
   './cheer.html',
+  './squishy.html',
 ];
 const appShell = [
   ...pages,
@@ -29,6 +30,8 @@ const appShell = [
   './emotion-tasks.mjs',
   './grazing-scene.mjs',
   './cheer-scene.mjs',
+  './squishy.mjs',
+  ...['cat', 'star', 'heart', 'bunny', 'pudding', 'press'].map((shape) => `./assets/squishy-${shape}.webp`),
   './tooth-scene.mjs',
   './laundry-scene.mjs',
   './face-mask-scene.mjs',

@@ -60,13 +60,13 @@ export function createMascotStage(canvas, cameraX, studio = false) {
   return { scene, resize, render };
 }
 
-export function mountMascot(createScene) {
+export function mountMascot(createScene, createFallback) {
   const stage = document.querySelector('#stage');
   const canvas = stage.querySelector('.mascot-canvas');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const webgl = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!webgl && !stage.hasAttribute('data-frame-fallback')) return;
-  let scene = webgl ? createScene(canvas) : null;
+  let scene = webgl ? createScene(canvas) : createFallback?.(canvas);
   let frame = 0;
   let started = performance.now();
   let offset = 0;
@@ -118,7 +118,7 @@ export function mountMascot(createScene) {
     cancelAnimationFrame(frame);
     delete stage.dataset.renderer;
   });
-  if (webgl) {
+  if (scene) {
     resize();
   } else {
     import('./frame-stage.mjs').then(({ createFrameStage }) => {
