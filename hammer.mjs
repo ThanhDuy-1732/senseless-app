@@ -20,7 +20,7 @@ let settle;
 let listening = false;
 let lastShake = -Infinity;
 let sensorTimeout;
-let previous;
+let gravityReference;
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   registerAppWorker(() => !listening && stage.dataset.state === 'ready');
@@ -155,7 +155,7 @@ function stopMotion(message = '') {
   clearTimeout(sensorTimeout);
   window.removeEventListener('devicemotion', onMotion);
   listening = false;
-  previous = null;
+  gravityReference = null;
   motion.ariaPressed = 'false';
   if (message === unavailable && !matchMedia('(pointer: coarse)').matches) {
     motion.dataset.simulate = 'true';
@@ -179,13 +179,21 @@ function onMotion(event) {
     sensorTimeout = null;
     notice.textContent = '';
   }
-  // With gravity included, compare consecutive readings to ignore a stationary phone.
-  const strength = hasLinear ? Math.hypot(sample.x, sample.y, sample.z)
-    : previous ? Math.hypot(sample.x - previous.x, sample.y - previous.y, sample.z - previous.z) : 0;
-  previous = sample;
   const now = performance.now();
-  // Each step above the original middle setting lowers the threshold by 4 m/s².
-  const threshold = 13 - (sensitivity.valueAsNumber - 3) * 4;
+  const level = sensitivity.valueAsNumber;
+  const threshold = [21, 17, 13, 4.5, 1.25][level - 1];
+  let strength;
+  if (hasLinear) {
+    gravityReference = null;
+    strength = Math.hypot(sample.x, sample.y, sample.z);
+  } else {
+    // On fast sensors a gentle shake spans several small changes, each below the threshold.
+    const base = gravityReference && now - gravityReference.time < 300 ? gravityReference : null;
+    strength = base ? Math.hypot(sample.x - base.x, sample.y - base.y, sample.z - base.z) : 0;
+    if (!base || level <= 3 || now - base.time >= 100) {
+      gravityReference = { x: sample.x, y: sample.y, z: sample.z, time: now };
+    }
+  }
   if (!Number.isFinite(strength) || strength < threshold || now - lastShake < 680) return;
   lastShake = now;
   strike(true);
@@ -227,7 +235,7 @@ motion.addEventListener('click', async () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  previous = null;
+  gravityReference = null;
   if (output) output.gain.value = document.hidden || sound.ariaPressed !== 'true' ? 0 : 1;
   if (!document.hidden && listening) unlock();
 });
