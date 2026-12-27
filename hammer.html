@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#681b35">
+  <meta name="description" content="Chọn búa và âm thanh, chạm màn hình hoặc lắc điện thoại để gõ búa.">
+  <title>Búa gấu · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./fullscreen.js" defer></script>
+  <script type="module" src="./hammer.mjs"></script>
+</head>
+<body class="hammer-page">
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+      <button class="button install" id="sound" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q3 4 0 8m3-11q6 7 0 14"/><path class="cross" d="m16 10 5 5m0-5-5 5"/></svg>
+        Âm thanh
+      </button>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
+      <a href="./commute.html">Đi làm</a>
+      <a href="./work.html">Làm việc</a>
+      <a href="./eat.html">Ăn</a>
+      <a href="./drink.html">Uống</a>
+      <a href="./sleep.html">Ngủ</a>
+      <a href="./chant.html">Tụng kinh gõ mõ</a>
+      <a href="./emotion.html">Cảm xúc</a>
+      <a href="./grazing.html">Bò gặm cỏ</a>
+      <a href="./cheer.html">Cổ vũ</a>
+      <a href="./squishy.html">Squishy</a>
+      <a href="./hammer.html" aria-current="page">Búa gấu</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Búa gấu</h1>
+      <p>Chạm màn hình hoặc lắc điện thoại để gõ búa!</p>
+    </section>
+    <div class="hammer-layout">
+      <button type="button" id="stage" class="stage hammer" data-state="ready" data-toy="bear" aria-label="Gõ búa">
+        <svg class="glints" viewBox="0 0 100 75" aria-hidden="true">
+          <path fill="#ffda69" d="M14 8Q15 15 20 16Q15 17 14 24Q13 17 8 16Q13 15 14 8ZM84 48Q85 53 89 54Q85 55 84 60Q83 55 79 54Q83 53 84 48Z"/>
+          <path fill="white" d="M83 11Q84 15 87 16Q84 17 83 21Q82 17 79 16Q82 15 83 11ZM17 46Q18 50 21 51Q18 52 17 56Q16 52 13 51Q16 50 17 46Z"/>
+        </svg>
+        <span class="hammer-art" aria-hidden="true">
+          <span class="scene-fallback"></span>
+          <canvas class="mascot-canvas"></canvas>
+        </span>
+        <span class="noise" aria-hidden="true"></span>
+        <span class="tap-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 1 1 11-3M9 14V7a1.6 1.6 0 0 1 3.2 0v5c1-2 3-1 3 0 1-1.5 3-.5 3 .5q4-1 2 6l-2 3H10l-6-7q0-3 3-1l2 2Z"/></svg>Chạm để gõ</span>
+      </button>
+      <div class="hammer-options">
+        <h2 id="toys">Chọn búa</h2>
+        <div class="toys" role="group" aria-labelledby="toys">
+          <button value="bear" aria-pressed="true"><img src="./assets/hammer-bear-ready.webp" alt="">Gấu</button>
+          <button value="bunny" aria-pressed="false"><img src="./assets/hammer-bunny-ready.webp" alt="">Thỏ</button>
+          <button value="cat" aria-pressed="false"><img src="./assets/hammer-cat-ready.webp" alt="">Mèo</button>
+          <button value="duck" aria-pressed="false"><img src="./assets/hammer-duck-ready.webp" alt="">Vịt</button>
+        </div>
+        <h2 id="sounds">Âm thanh</h2>
+        <div class="sounds" role="group" aria-labelledby="sounds">
+          <button value="squeak" aria-pressed="true">Chít</button>
+          <button value="pop" aria-pressed="false">Bộp</button>
+          <button value="spring" aria-pressed="false">Boing</button>
+          <button value="bell" aria-pressed="false">Ting</button>
+          <button value="drum" aria-pressed="false">Tùng</button>
+          <button value="quack" aria-pressed="false">Cạp</button>
+        </div>
+        <button id="motion" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(15 12 12)"/><path d="M4 4Q1 7 2 11m20 2q0 4-3 7M10 18h1"/></svg>
+          <span>Bật lắc điện thoại</span>
+        </button>
+        <output id="notice"></output>
+      </div>
+    </div>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+</body>
+</html>
