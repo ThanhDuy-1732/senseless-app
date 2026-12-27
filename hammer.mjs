@@ -5,6 +5,10 @@ import { registerAppWorker } from './pwa.mjs';
 const stage = document.querySelector('#stage');
 const sound = document.querySelector('#sound');
 const motion = document.querySelector('#motion');
+const sensitivity = document.querySelector('#sensitivity');
+const sensitivityLabel = document.querySelector('#sensitivity-label');
+const levels = ['Rất thấp', 'Thấp', 'Vừa', 'Cao', 'Rất cao'];
+const sensitivityKey = 'hammer-sensitivity';
 const notice = document.querySelector('#notice');
 const noise = stage.querySelector('.noise');
 const toys = document.querySelectorAll('.toys button');
@@ -125,6 +129,28 @@ for (const button of sounds) {
   });
 }
 
+function showSensitivity() {
+  const label = levels[sensitivity.valueAsNumber - 1];
+  sensitivityLabel.textContent = label;
+  sensitivity.setAttribute('aria-valuetext', label);
+}
+
+try {
+  const saved = Number(localStorage.getItem(sensitivityKey));
+  if (Number.isInteger(saved) && saved >= 1 && saved <= levels.length) sensitivity.value = saved;
+} catch {
+  // Storage can be blocked in private browsing.
+}
+showSensitivity();
+sensitivity.addEventListener('input', showSensitivity);
+sensitivity.addEventListener('change', () => {
+  try {
+    localStorage.setItem(sensitivityKey, sensitivity.value);
+  } catch {
+    // The slider still works for this session.
+  }
+});
+
 function stopMotion(message = '') {
   clearTimeout(sensorTimeout);
   window.removeEventListener('devicemotion', onMotion);
@@ -133,6 +159,7 @@ function stopMotion(message = '') {
   motion.ariaPressed = 'false';
   if (message === unavailable && !matchMedia('(pointer: coarse)').matches) {
     motion.dataset.simulate = 'true';
+    sensitivity.closest('.shake-sensitivity').hidden = true;
     motion.querySelector('span').textContent = 'Mô phỏng lắc';
     motion.removeAttribute('aria-pressed');
   } else {
@@ -157,7 +184,9 @@ function onMotion(event) {
     : previous ? Math.hypot(sample.x - previous.x, sample.y - previous.y, sample.z - previous.z) : 0;
   previous = sample;
   const now = performance.now();
-  if (!Number.isFinite(strength) || strength < 13 || now - lastShake < 680) return;
+  // Each step above the original middle setting lowers the threshold by 4 m/s².
+  const threshold = 13 - (sensitivity.valueAsNumber - 3) * 4;
+  if (!Number.isFinite(strength) || strength < threshold || now - lastShake < 680) return;
   lastShake = now;
   strike(true);
 }
