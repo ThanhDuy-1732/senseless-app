@@ -1,5 +1,5 @@
 const cachePrefix = 'senseless-brushing:';
-const cacheName = cachePrefix + '40';
+const cacheName = cachePrefix + '41';
 const pages = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const pages = [
   './cheer.html',
   './squishy.html',
   './hammer.html',
+  './snack.html',
 ];
 const appShell = [
   ...pages,
@@ -33,6 +34,11 @@ const appShell = [
   './cheer-scene.mjs',
   './squishy.mjs',
   './hammer.mjs',
+  './snack.mjs',
+  './snack-scene.mjs',
+  './assets/snack-ready.webp',
+  './assets/snack-running.webp',
+  './assets/snack-done.webp',
   './hammer-scene.mjs',
   ...['bear', 'bunny', 'cat', 'duck'].flatMap((toy) =>
     ['ready', 'running', 'done'].map((state) => `./assets/hammer-${toy}-${state}.webp`)),

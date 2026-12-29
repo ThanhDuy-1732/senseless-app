@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#681b35">
+  <meta name="description" content="Giúp gấu ăn hết bánh quy trước khi bị mèo phát hiện.">
+  <title>Lén ăn vụng · Senseless</title>
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./fullscreen.js" defer></script>
+  <script type="module" src="./snack.mjs"></script>
+</head>
+<body class="snack-page">
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Senseless, trang chủ">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>senseless<span class="brand-dot">.</span></span>
+      </a>
+      <button class="button install" id="reset" type="button"><span aria-hidden="true">↺</span> Đặt lại</button>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="activities" aria-label="Hoạt động">
+      <a href="./">Đánh răng</a>
+      <a href="./laundry.html">Giặt đồ</a>
+      <a href="./face-mask.html">Đắp mặt nạ</a>
+      <a href="./youtube.html">Xem YouTube</a>
+      <a href="./commute.html">Đi làm</a>
+      <a href="./work.html">Làm việc</a>
+      <a href="./eat.html">Ăn</a>
+      <a href="./drink.html">Uống</a>
+      <a href="./sleep.html">Ngủ</a>
+      <a href="./chant.html">Tụng kinh gõ mõ</a>
+      <a href="./emotion.html">Cảm xúc</a>
+      <a href="./grazing.html">Bò gặm cỏ</a>
+      <a href="./cheer.html">Cổ vũ</a>
+      <a href="./squishy.html">Squishy</a>
+      <a href="./hammer.html">Búa gấu</a>
+      <a href="./snack.html" aria-current="page">Lén ăn vụng</a>
+    </nav>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Lén ăn vụng<span>.</span></h1>
+      <p>Giữ để ăn bánh. Thả ra để giả ngủ khi mèo quay lại!</p>
+    </section>
+    <section id="stage" class="stage snack" data-state="ready" aria-label="Gấu ăn bánh và mèo canh chừng">
+      <div class="scene" aria-hidden="true">
+        <div class="scene-fallback"></div>
+        <canvas class="mascot-canvas"></canvas>
+      </div>
+      <div class="snack-score">
+        <label for="bites">Bánh đã ăn</label>
+        <progress id="bites" max="100" value="0"></progress>
+        <span id="score">0%</span>
+      </div>
+      <output id="cue">Mèo quay đi rồi!</output>
+    </section>
+    <button type="button" class="button start" id="bite">Giữ để ăn bánh</button>
+    <button type="button" class="button start" id="replay" hidden>Chơi lại</button>
+  </main>
+  <footer class="shell footer">
+    <span><strong>senseless.</strong> Những việc nghiêm túc, làm cho vui.</span>
+    <span class="offline" id="offline" hidden><span aria-hidden="true"></span>Dùng được ngoại tuyến</span>
+  </footer>
+</body>
+</html>

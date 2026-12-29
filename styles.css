@@ -743,3 +743,98 @@ dialog p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {
   .hammer[data-state="running"] .scene-fallback { animation: none; background: var(--mascot-ready) center / 100% no-repeat; }
 }
+
+.snack-page .intro { align-items: center; padding: 18px 0; gap: 20px; }
+.snack-page .intro h1 { font-size: clamp(36px, 5vw, 64px); }
+.snack-page .activities { display: flex; flex-wrap: wrap; }
+.snack-page .activities a { flex: none; padding-inline: 10px; }
+.snack {
+  --mascot-ready: url("./assets/snack-ready.webp");
+  --mascot-running: url("./assets/snack-running.webp");
+  --mascot-done: url("./assets/snack-done.webp");
+  --mascot-cycle: .56s;
+  --running-strips: 2;
+  --done-strips: 4;
+  width: min(100%, 760px);
+  height: clamp(300px, 51dvh, 530px);
+  min-height: 0;
+  margin: auto;
+  background: radial-gradient(ellipse at 44% 60%, #7961aa, #322858 63%, #171631);
+}
+.snack::before, .snack::after, .snack .scene::before { content: none; }
+.snack .scene {
+  inset: 5% 0 7%;
+  background:
+    radial-gradient(circle, #ffe494 1px, transparent 2px) 0 0 / 97px 89px,
+    radial-gradient(circle, #fff7df 1px, transparent 1.6px) 0 0 / 61px 67px;
+}
+.snack-score, .snack output {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.snack-score { top: 5%; display: flex; align-items: center; gap: 10px; color: #fff3dc; }
+.snack progress { width: min(27vw, 180px); height: 14px; accent-color: var(--gold); }
+.snack #score { width: 4ch; text-align: right; }
+.snack output {
+  bottom: 4%;
+  border-radius: 20px;
+  padding: 7px 18px;
+  background: #fff1cf;
+  color: var(--wine);
+}
+.snack:is([data-state="alert"], [data-state="caught"]) output { background: #ffca65; font-weight: 900; }
+.snack[data-state="done"] output { background: #baf7c7; color: #20402d; }
+.snack-page .start {
+  display: flex;
+  width: min(100%, 390px);
+  margin: 20px auto;
+  min-height: 58px;
+  font-size: 18px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.snack:is([data-state="running"], [data-state="alert"]) + .start { background: #a42b49; }
+.snack:is([data-state="caught"], [data-state="watch"], [data-state="sleepy"]) .scene-fallback {
+  background-image: var(--mascot-done);
+  background-size: 1400% 400%;
+  background-position: 0 100%;
+}
+.snack[data-state="caught"] .scene-fallback { background-position-y: 33.333%; }
+.snack[data-state="watch"] .scene-fallback { background-position-y: 66.667%; }
+.snack[data-state="sleepy"] .scene-fallback { background-position-y: 100%; }
+.snack[data-state="alert"] .scene-fallback {
+  background: var(--mascot-running) 0 100% / 1400% 200% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snack[data-state="alert"] .scene-fallback { animation: snack-alert var(--mascot-cycle) steps(13, end) infinite; }
+  @keyframes snack-alert { to { background-position: 100% 100%; } }
+}
+@media (max-width: 740px) {
+  .snack-page .activities { flex-wrap: nowrap; overflow-x: auto; }
+  .snack-page .intro { padding: 12px 0; }
+  .snack-page .intro p { font-size: 13px; }
+  .snack-page .fullscreen-toggle { min-height: 32px; font-size: 12px; }
+  .snack { height: min(93vw, 45dvh); min-height: 260px; }
+  .snack-score, .snack output { font-size: 12px; }
+}
+:root[data-activity-fullscreen] .snack { height: calc(100dvh - 175px); min-height: 180px; }
+@media (min-width: 741px) and (max-height: 820px) {
+  .snack-page .intro { padding: 10px 0; }
+  .snack-page .intro h1 { font-size: 44px; }
+  .snack-page .start { margin: 14px auto; }
+}
+@media (max-height: 680px) {
+  .snack-page .intro { display: flex; flex-wrap: wrap; gap: 6px; }
+  .snack-page .intro p { order: 1; margin: 0; }
+  .snack-page .intro h1 { font-size: 28px; }
+  .snack-page .fullscreen-toggle { margin-top: 0; padding: 4px; }
+  .snack-page .start { margin: 12px auto; min-height: 48px; }
+  .snack .scene { inset: 9% 0 13%; }
+  .snack output { bottom: 2%; padding: 4px 12px; }
+}
